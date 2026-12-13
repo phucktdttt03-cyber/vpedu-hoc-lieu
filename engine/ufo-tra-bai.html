@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UFO Bắt Trả Bài - VPEDU.IO.VN</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Nunito', sans-serif; }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Thanh Header mỏng phía trên */
+    .top-bar {
+      background: #f8fafc;
+      color: #1e293b;
+      padding: 6px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 40;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .top-left { display: flex; align-items: center; gap: 10px; }
+    .btn-back {
+      text-decoration: none;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    /* Sân khấu chính: Phố đêm + UFO */
+    .stage {
+      flex: 1;
+      position: relative;
+      background: radial-gradient(circle at 50% 25%, #334155 0%, #1e293b 65%, #0f172a 100%);
+      overflow: hidden;
+    }
+
+    /* Hiệu ứng rung lắc nhẹ khi UFO bật tia hút cực đại */
+    .stage.shaking {
+      animation: stageShake 0.14s infinite;
+    }
+    @keyframes stageShake {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-2px, 1px); }
+      50% { transform: translate(2px, -1px); }
+      75% { transform: translate(-1px, -1px); }
+      100% { transform: translate(1px, 2px); }
+    }
+
+    /* Hào quang chớp sáng toàn màn hình khi bắt đầu hút */
+    .flash-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 30%, rgba(134, 239, 172, 0.35), transparent 70%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 18;
+      transition: opacity 0.2s;
+    }
+    .flash-overlay.on { opacity: 1; }
+
+    .city-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(74, 222, 128, 0.6);
+      color: #bbf7d0;
+      padding: 6px 20px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 25;
+      backdrop-filter: blur(4px);
+      white-space: nowrap;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    /* ĐĨA BAY UFO + CHÙM TIA SÁNG XANH */
+    .ufo-rig {
+      position: absolute;
+      top: 44px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 460px;
+      height: 490px;
+      z-index: 20;
+      pointer-events: none;
+      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ufo-rig.hovering {
+      animation: ufoFloat 2.2s ease-in-out infinite;
+    }
+    @keyframes ufoFloat {
+      0%, 100% { transform: translateX(-50%) translateY(0px); }
+      50% { transform: translateX(-50%) translateY(-9px); }
+    }
+
+    /* Chùm tia sáng hút 2 lớp (Lõi sáng rực + Vầng hào quang) */
+    .tractor-beam {
+      position: absolute;
+      top: 108px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 380px;
+      height: 410px;
+      background: linear-gradient(180deg,
+        rgba(187, 247, 208, 0.78) 0%,
+        rgba(74, 222, 128, 0.35) 55%,
+        rgba(34, 197, 94, 0.05) 100%
+      );
+      clip-path: polygon(35% 0%, 65% 0%, 100% 100%, 0% 100%);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .tractor-beam::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255,255,255,0.22) 0px,
+        rgba(255,255,255,0.22) 6px,
+        transparent 6px,
+        transparent 18px
+      );
+      animation: beamScrollUp 0.5s linear infinite;
+    }
+    @keyframes beamScrollUp {
+      from { background-position: 0 24px; }
+      to { background-position: 0 0; }
+    }
+    .tractor-beam.active {
+      opacity: 1;
+    }
+
+    /* Đèn nhấp nháy quanh đĩa bay */
+    .ufo-light { animation: blinkLight 0.45s infinite alternate; }
+    .ufo-light:nth-child(even) { animation-delay: 0.22s; }
+    @keyframes blinkLight {
+      from { opacity: 0.35; filter: drop-shadow(0 0 2px #fde047); }
+      to { opacity: 1; filter: drop-shadow(0 0 8px #fef08a); }
+    }
+
+    .ufo-counter {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #14532d;
+      border: 2px solid #86efac;
+      color: #dcfce7;
+      font-weight: 900;
+      font-size: 16px;
+      padding: 2px 16px;
+      border-radius: 99px;
+      letter-spacing: 2px;
+      z-index: 5;
+    }
+
+    /* ĐỒ VẬT, XE CỘ, CÂY CỐI TRÊN PHỐ BỊ THỔI BAY */
+    .props-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+    }
+    .street-prop {
+      position: absolute;
+      transition: transform 1.1s cubic-bezier(0.34, 1.56, 0.64, 1), top 1.1s ease;
+    }
+    .street-prop.blown-away {
+      transform: translateY(-135px) rotate(28deg) scale(1.08);
+      filter: drop-shadow(0 12px 10px rgba(74, 222, 128, 0.45));
+    }
+    .street-prop.blown-away-left {
+      transform: translate(-45px, -160px) rotate(-35deg) scale(1.1);
+      filter: drop-shadow(0 12px 10px rgba(74, 222, 128, 0.45));
+    }
+
+    /* KHU VỰC HỌC SINH TRÊN PHỐ */
+    .students-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+    }
+
+    .student-node {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: top 1.1s cubic-bezier(0.34, 1.56, 0.64, 1), left 0.65s ease, transform 0.4s ease;
+    }
+    .student-tag {
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 12.5px;
+      padding: 3px 11px;
+      border-radius: 99px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+      white-space: nowrap;
+      border: 2px solid #cbd5e1;
+      margin-bottom: 4px;
+    }
+    .student-bubble {
+      background: #fef08a;
+      color: #854d0e;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 8px;
+      margin-bottom: 4px;
+      display: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+      white-space: nowrap;
+    }
+
+    /* Hiệu ứng học sinh xung quanh hoảng hốt bỏ chạy tán loạn */
+    .student-node.panicking .avatar-svg {
+      animation: runLegs 0.18s infinite alternate;
+    }
+    .student-node.panicking .student-bubble {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    @keyframes runLegs {
+      from { transform: rotate(-10deg) translateY(0px); }
+      to { transform: rotate(10deg) translateY(-5px); }
+    }
+
+    /* Trạng thái học sinh bị UFO hút bay lơ lửng */
+    .student-node.abducted {
+      z-index: 30;
+    }
+    .student-node.abducted .student-tag {
+      background: #4ade80;
+      color: #052e16;
+      border-color: #ffffff;
+      transform: scale(1.22);
+      box-shadow: 0 0 18px #4ade80;
+    }
+    .student-node.abducted .student-bubble {
+      display: block;
+      background: #fef08a;
+      color: #854d0e;
+      animation: bounceBubble 0.4s infinite alternate;
+    }
+    .student-node.abducted .avatar-svg {
+      animation: spinFloat 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes spinFloat {
+      0% { transform: rotate(-22deg) translateY(0px); }
+      100% { transform: rotate(25deg) translateY(-10px); }
+    }
+    @keyframes bounceBubble {
+      from { transform: translateY(0); }
+      to { transform: translateY(-5px); }
+    }
+
+    /* Thanh điều khiển nổi ở đáy màn hình */
+    .bottom-dock {
+      position: absolute;
+      bottom: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 35;
+      pointer-events: none;
+    }
+    .dock-group {
+      pointer-events: auto;
+      background: rgba(248, 250, 252, 0.95);
+      color: #0f172a;
+      padding: 7px 12px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    }
+    .btn-dock {
+      border: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+    .btn-dock:active { transform: scale(0.96); }
+    .btn-play {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: white;
+      font-size: 14px;
+      padding: 9px 20px;
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.45);
+    }
+    .btn-play:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-sec { background: #e2e8f0; color: #1e293b; }
+    .btn-sec:hover { background: #cbd5e1; }
+
+    /* Bảng kết quả học sinh bị bắt trả bài */
+    .result-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.68);
+      justify-content: center;
+      align-items: center;
+      z-index: 60;
+      padding: 16px;
+      backdrop-filter: blur(3px);
+    }
+    .result-card {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 24px;
+      max-width: 480px;
+      width: 100%;
+      padding: 26px;
+      text-align: center;
+      border: 4px solid #4ade80;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.4);
+      animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes popIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .winner-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .winner-item {
+      background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+      border: 2px solid #22c55e;
+      color: #14532d;
+      font-size: 22px;
+      font-weight: 900;
+      padding: 10px 16px;
+      border-radius: 14px;
+    }
+
+    /* Modal Quản lý Danh sách lớp + Nhập Excel + Chọn trước học sinh */
+    .modal-list {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.68);
+      justify-content: center;
+      align-items: center;
+      z-index: 70;
+      padding: 16px;
+    }
+    .modal-list-box {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 20px;
+      max-width: 700px;
+      width: 100%;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+    .modal-head {
+      background: #0f766e;
+      color: white;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 16px;
+    }
+    @media (max-width: 650px) { .modal-body { grid-template-columns: 1fr; } }
+
+    .excel-zone {
+      background: #f0fdf4;
+      border: 2px dashed #22c55e;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .student-manager-list {
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      max-height: 310px;
+      overflow-y: auto;
+      padding: 6px;
+    }
+    .sm-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .sm-row:last-child { border-bottom: none; }
+    .sm-row.rigged {
+      background: #fef08a;
+      border-radius: 8px;
+    }
+    .btn-rig {
+      border: 1px solid #cbd5e1;
+      background: white;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-rig.active {
+      background: #ea580c;
+      color: white;
+      border-color: #c2410c;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="top-left">
+      <a href="../index.html" class="btn-back">← Thư viện</a>
+      <span>🛸 UFO BẮT TRẢ BÀI</span>
+    </div>
+    <div id="topStats">24/24 bạn sẵn sàng • Mỗi lượt gọi 1 bạn</div>
+  </div>
+
+  <div class="stage" id="gameStage">
+    <!-- Hiệu ứng chớp sáng không gian -->
+    <div class="flash-overlay" id="flashOverlay"></div>
+
+    <!-- Nền thành phố ban đêm vector SVG -->
+    <svg class="city-bg" viewBox="0 0 1200 650" preserveAspectRatio="xMidYMax slice">
+      <ellipse cx="260" cy="110" rx="90" ry="28" fill="#475569" opacity="0.45"/>
+      <ellipse cx="320" cy="120" rx="70" ry="22" fill="#475569" opacity="0.45"/>
+      <ellipse cx="920" cy="95" rx="110" ry="30" fill="#475569" opacity="0.45"/>
+
+      <!-- Dãy nhà cao tầng phía sau -->
+      <rect x="30" y="190" width="140" height="270" fill="#1e293b"/>
+      <rect x="190" y="150" width="170" height="310" fill="#0f172a"/>
+      <rect x="380" y="210" width="150" height="250" fill="#1e293b"/>
+      <rect x="550" y="160" width="190" height="300" fill="#0f172a"/>
+      <rect x="760" y="200" width="160" height="260" fill="#1e293b"/>
+      <rect x="940" y="140" width="210" height="320" fill="#0f172a"/>
+
+      <!-- Cửa sổ sáng đèn vàng -->
+      <g fill="#fde047" opacity="0.7">
+        <rect x="60" y="220" width="22" height="30" rx="2"/><rect x="110" y="220" width="22" height="30" rx="2"/>
+        <rect x="60" y="275" width="22" height="30" rx="2"/><rect x="110" y="275" width="22" height="30" rx="2"/>
+        <rect x="220" y="185" width="24" height="32" rx="2"/><rect x="275" y="185" width="24" height="32" rx="2"/>
+        <rect x="220" y="240" width="24" height="32" rx="2"/><rect x="275" y="240" width="24" height="32" rx="2"/>
+        <rect x="585" y="195" width="25" height="32" rx="2"/><rect x="640" y="195" width="25" height="32" rx="2"/>
+        <rect x="980" y="180" width="26" height="34" rx="2"/><rect x="1040" y="180" width="26" height="34" rx="2"/>
+        <rect x="980" y="235" width="26" height="34" rx="2"/><rect x="1040" y="235" width="26" height="34" rx="2"/>
+      </g>
+
+      <!-- Dãy cửa hiệu tầng trệt -->
+      <rect x="150" y="340" width="140" height="120" fill="#1e293b" stroke="#334155"/>
+      <text x="220" y="365" fill="#94a3b8" font-size="13" font-weight="800" text-anchor="middle">TRÀ SỮA</text>
+      <rect x="340" y="340" width="150" height="120" fill="#1e293b" stroke="#334155"/>
+      <text x="415" y="365" fill="#94a3b8" font-size="13" font-weight="800" text-anchor="middle">TIỆM BÁNH</text>
+      <rect x="540" y="340" width="160" height="120" fill="#1e293b" stroke="#334155"/>
+      <text x="620" y="365" fill="#94a3b8" font-size="13" font-weight="800" text-anchor="middle">NHÀ SÁCH</text>
+
+      <!-- Mặt đường phố & Vỉa hè -->
+      <rect x="0" y="460" width="1200" height="18" fill="#64748b"/>
+      <rect x="0" y="478" width="1200" height="172" fill="#334155"/>
+      <line x1="0" y1="545" x2="1200" y2="545" stroke="#94a3b8" stroke-width="4" stroke-dasharray="32, 24"/>
+
+      <!-- Cột đèn đường phát sáng -->
+      <g>
+        <rect x="130" y="310" width="6" height="150" fill="#0f172a"/>
+        <ellipse cx="133" cy="310" rx="24" ry="8" fill="#fef08a"/>
+        <rect x="440" y="310" width="6" height="150" fill="#0f172a"/>
+        <ellipse cx="443" cy="310" rx="24" ry="8" fill="#fef08a"/>
+        <rect x="760" y="310" width="6" height="150" fill="#0f172a"/>
+        <ellipse cx="763" cy="310" rx="24" ry="8" fill="#fef08a"/>
+        <rect x="1060" y="310" width="6" height="150" fill="#0f172a"/>
+        <ellipse cx="1063" cy="310" rx="24" ry="8" fill="#fef08a"/>
+      </g>
+    </svg>
+
+    <!-- LỚP ĐỒ VẬT, XE CỘ, CÂY CỐI BỊ THỔI BAY -->
+    <div class="props-layer" id="propsLayer">
+      <!-- Xe hơi đỏ bên trái -->
+      <div class="street-prop" data-dir="left" style="left: 16%; top: 76%;">
+        <svg width="86" height="44" viewBox="0 0 86 44">
+          <rect x="12" y="6" width="48" height="18" rx="6" fill="#ef4444"/>
+          <rect x="4" y="18" width="76" height="16" rx="5" fill="#dc2626"/>
+          <rect x="18" y="9" width="16" height="10" rx="2" fill="#bae6fd"/>
+          <rect x="38" y="9" width="16" height="10" rx="2" fill="#bae6fd"/>
+          <circle cx="22" cy="35" r="7" fill="#0f172a"/><circle cx="22" cy="35" r="3" fill="#cbd5e1"/>
+          <circle cx="64" cy="35" r="7" fill="#0f172a"/><circle cx="64" cy="35" r="3" fill="#cbd5e1"/>
+        </svg>
+      </div>
+
+      <!-- Thùng rác & Ghế đá giữa phố -->
+      <div class="street-prop" data-dir="up" style="left: 36%; top: 75%;">
+        <svg width="34" height="42" viewBox="0 0 34 42">
+          <rect x="6" y="10" width="22" height="28" rx="3" fill="#16a34a"/>
+          <rect x="4" y="6" width="26" height="5" rx="2" fill="#15803d"/>
+          <line x1="12" y1="14" x2="12" y2="34" stroke="#86efac" stroke-width="2"/>
+          <line x1="22" y1="14" x2="22" y2="34" stroke="#86efac" stroke-width="2"/>
+        </svg>
+      </div>
+
+      <!-- Xe máy xanh giao hàng -->
+      <div class="street-prop" data-dir="up" style="left: 53%; top: 77%;">
+        <svg width="64" height="42" viewBox="0 0 64 42">
+          <rect x="8" y="10" width="20" height="15" rx="3" fill="#f59e0b"/>
+          <path d="M 16 25 L 44 25 L 48 14 L 38 14 Z" fill="#0284c7"/>
+          <circle cx="16" cy="33" r="7" fill="#0f172a"/><circle cx="16" cy="33" r="3" fill="#e2e8f0"/>
+          <circle cx="48" cy="33" r="7" fill="#0f172a"/><circle cx="48" cy="33" r="3" fill="#e2e8f0"/>
+        </svg>
+      </div>
+
+      <!-- Xe taxi vàng bên phải -->
+      <div class="street-prop" data-dir="left" style="left: 72%; top: 76%;">
+        <svg width="86" height="44" viewBox="0 0 86 44">
+          <rect x="34" y="2" width="16" height="5" rx="1" fill="#ffffff"/>
+          <rect x="14" y="7" width="52" height="17" rx="6" fill="#facc15"/>
+          <rect x="4" y="18" width="78" height="16" rx="5" fill="#eab308"/>
+          <rect x="20" y="10" width="17" height="9" rx="2" fill="#e0f2fe"/>
+          <rect x="41" y="10" width="17" height="9" rx="2" fill="#e0f2fe"/>
+          <circle cx="22" cy="35" r="7" fill="#0f172a"/><circle cx="22" cy="35" r="3" fill="#cbd5e1"/>
+          <circle cx="64" cy="35" r="7" fill="#0f172a"/><circle cx="64" cy="35" r="3" fill="#cbd5e1"/>
+        </svg>
+      </div>
+
+      <!-- Chậu cây xanh góc phải -->
+      <div class="street-prop" data-dir="up" style="left: 88%; top: 74%;">
+        <svg width="40" height="48" viewBox="0 0 40 48">
+          <polygon points="10,32 30,32 26,46 14,46" fill="#b45309"/>
+          <circle cx="20" cy="20" r="14" fill="#22c55e"/>
+          <circle cx="13" cy="24" r="9" fill="#16a34a"/>
+          <circle cx="27" cy="24" r="9" fill="#4ade80"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Dải thông báo trên cùng -->
+    <div class="status-pill" id="statusPill">🛸 Sẵn sàng! Bấm "UFO bắt trả bài" để gọi học sinh</div>
+
+    <!-- ĐĨA BAY UFO -->
+    <div class="ufo-rig hovering" id="ufoRig">
+      <div class="tractor-beam" id="tractorBeam"></div>
+      <div class="ufo-counter" id="ufoCounter">0 / 1</div>
+
+      <svg viewBox="0 0 460 150" width="460" height="150" style="position:relative; z-index:4;">
+        <path d="M 165 62 C 165 15, 295 15, 295 62 Z" fill="rgba(186, 230, 253, 0.6)" stroke="#e0f2fe" stroke-width="3"/>
+        <circle cx="212" cy="46" r="11" fill="#4ade80"/>
+        <line x1="207" y1="36" x2="202" y2="27" stroke="#4ade80" stroke-width="2.5"/>
+        <circle cx="202" cy="27" r="3" fill="#fef08a"/>
+        <circle cx="248" cy="46" r="11" fill="#4ade80"/>
+        <line x1="253" y1="36" x2="258" y2="27" stroke="#4ade80" stroke-width="2.5"/>
+        <circle cx="258" cy="27" r="3" fill="#fef08a"/>
+
+        <ellipse cx="230" cy="78" rx="195" ry="34" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
+        <ellipse cx="230" cy="72" rx="172" ry="22" fill="#f8fafc"/>
+        <ellipse cx="230" cy="106" rx="90" ry="16" fill="#475569"/>
+        <ellipse cx="230" cy="110" rx="56" ry="10" fill="#86efac"/>
+
+        <!-- Dãy đèn nhấp nháy -->
+        <circle class="ufo-light" cx="75" cy="80" r="6" fill="#facc15"/>
+        <circle class="ufo-light" cx="130" cy="91" r="6" fill="#4ade80"/>
+        <circle class="ufo-light" cx="185" cy="96" r="5" fill="#38bdf8"/>
+        <circle class="ufo-light" cx="275" cy="96" r="5" fill="#38bdf8"/>
+        <circle class="ufo-light" cx="330" cy="91" r="6" fill="#4ade80"/>
+        <circle class="ufo-light" cx="385" cy="80" r="6" fill="#facc15"/>
+      </svg>
+    </div>
+
+    <!-- Lớp chứa các học sinh đứng dưới phố -->
+    <div class="students-layer" id="studentsLayer"></div>
+
+    <!-- Thanh điều khiển dưới đáy -->
+    <div class="bottom-dock">
+      <div class="dock-group" style="font-size:12px; font-weight:700; color:#475569;">
+        <span>Số bạn mỗi lượt:</span>
+        <select id="pickCountSelect" onchange="capNhatSoLuongGoi()" style="padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-weight:800;">
+          <option value="1">1 bạn</option>
+          <option value="2">2 bạn</option>
+          <option value="3">3 bạn</option>
+          <option value="4">4 bạn</option>
+          <option value="5">5 bạn</option>
+        </select>
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="chkRemoveAfter" checked> Không gọi trùng bạn đã gọi
+        </label>
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="chkSound" checked> 🔊 Âm thanh
+        </label>
+      </div>
+
+      <div class="dock-group">
+        <button class="btn-dock btn-play" id="btnStartUfo" onclick="batDauUfoBat()">🛸 UFO bắt trả bài</button>
+        <button class="btn-dock btn-sec" onclick="resetViTriHocSinh()">🔄 Đặt lại</button>
+        <button class="btn-dock btn-sec" onclick="toggleFullscreen()">⛶ Toàn màn hình</button>
+        <button class="btn-dock btn-sec" onclick="moModalDanhSach()">📋 Danh sách lớp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup công bố học sinh bị UFO bắt trả bài -->
+  <div class="result-overlay" id="resultOverlay" onclick="if(event.target===this) dongKetQua()">
+    <div class="result-card">
+      <div style="font-size:46px;">🛸✨</div>
+      <h2 style="color:#15803d; font-size:22px; margin-top:4px;">UFO ĐÃ BẮT ĐƯỢC NGƯỜI TRẢ BÀI!</h2>
+      <p style="font-size:13px; color:#64748b; margin-top:4px;">Xin mời bạn có tên dưới đây đứng dậy trả lời câu hỏi:</p>
+      <div class="winner-list" id="winnerList"></div>
+      <button onclick="dongKetQua()" style="background:#16a34a; color:white; border:none; padding:11px 28px; border-radius:12px; font-weight:800; font-size:15px; cursor:pointer;">
+        Tiếp tục lượt tiếp theo →
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Quản lý Danh sách học sinh + Nhập Excel + Chọn trước học sinh -->
+  <div class="modal-list" id="listModal" onclick="if(event.target===this) dongModalDanhSach()">
+    <div class="modal-list-box">
+      <div class="modal-head">
+        <strong>📋 Quản lý Danh sách lớp & Chọn trước học sinh</strong>
+        <button onclick="dongModalDanhSach()" style="background:rgba(255,255,255,0.2); border:none; color:white; padding:4px 10px; border-radius:6px; cursor:pointer; font-weight:800;">✕ Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div class="excel-zone">
+            <div style="font-size:24px; margin-bottom:4px;">📊</div>
+            <strong style="font-size:13px; color:#15803d; display:block; margin-bottom:6px;">Nhập danh sách từ file Excel</strong>
+            <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" onchange="docFileExcel(event)" style="font-size:12px; width:100%;">
+            <p style="font-size:11px; color:#64748b; margin-top:5px;">Hỗ trợ file .xlsx, .xls, .csv (tự động lấy cột Họ và tên)</p>
+          </div>
+
+          <label style="font-size:12px; font-weight:800; display:block; margin-bottom:4px;">Hoặc nhập / dán trực tiếp (mỗi dòng 1 tên):</label>
+          <textarea id="bulkNamesTextarea" rows="8" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px; line-height:1.45;"></textarea>
+          <button onclick="capNhatDanhSachTuText()" style="width:100%; margin-top:8px; padding:9px; background:#0f766e; color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer;">
+            💾 Lưu danh sách lớp
+          </button>
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <strong style="font-size:13px; color:#0f172a;">Danh sách hiện tại (<span id="countInModal">0</span> bạn)</strong>
+            <button onclick="boChonTatCaUuTien()" style="background:#fef3c7; color:#b45309; border:1px solid #f59e0b; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer;">Bỏ chọn trước</button>
+          </div>
+          <p style="font-size:11px; color:#64748b; margin-bottom:8px;">
+            💡 Bấm nút <b>"🎯 Chọn gọi"</b> bên cạnh tên học sinh để cài đặt bí mật UFO sẽ hút đúng bạn đó ở lượt tới (tự động lưu ngay khi bấm).
+          </p>
+          <div class="student-manager-list" id="studentManagerList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let danhSachHocSinh = [
+      { id: 1, name: "Nhật Minh", riggedOrder: 0, called: false },
+      { id: 2, name: "Đức Huy", riggedOrder: 0, called: false },
+      { id: 3, name: "Minh Anh", riggedOrder: 0, called: false },
+      { id: 4, name: "Khánh Vy", riggedOrder: 0, called: false },
+      { id: 5, name: "Anh Khoa", riggedOrder: 0, called: false },
+      { id: 6, name: "Thiên Phúc", riggedOrder: 0, called: false },
+      { id: 7, name: "Ngọc Linh", riggedOrder: 0, called: false },
+      { id: 8, name: "Gia Bảo", riggedOrder: 0, called: false },
+      { id: 9, name: "Khánh Ngân", riggedOrder: 0, called: false },
+      { id: 10, name: "Thành Đạt", riggedOrder: 0, called: false },
+      { id: 11, name: "Phương Anh", riggedOrder: 0, called: false },
+      { id: 12, name: "Thanh Tâm", riggedOrder: 0, called: false },
+      { id: 13, name: "Quỳnh Chi", riggedOrder: 0, called: false },
+      { id: 14, name: "Hải Đăng", riggedOrder: 0, called: false },
+      { id: 15, name: "Tuấn Kiệt", riggedOrder: 0, called: false },
+      { id: 16, name: "Phúc An", riggedOrder: 0, called: false },
+      { id: 17, name: "Trọng Nhân", riggedOrder: 0, called: false },
+      { id: 18, name: "Ngọc Mai", riggedOrder: 0, called: false },
+      { id: 19, name: "Thu Hà", riggedOrder: 0, called: false },
+      { id: 20, name: "Thanh Trúc", riggedOrder: 0, called: false },
+      { id: 21, name: "Quốc Bảo", riggedOrder: 0, called: false },
+      { id: 22, name: "Đình Phong", riggedOrder: 0, called: false },
+      { id: 23, name: "Bảo An", riggedOrder: 0, called: false },
+      { id: 24, name: "Hồng Nhung", riggedOrder: 0, called: false }
+    ];
+
+    const CAU_THOAI_BI_HUT = [
+      "Cứu em với!",
+      "Ơ kìa, sao lại là em?!",
+      "Em thuộc bài rồi ạ!",
+      "Úi giời ơi bay rồi!",
+      "Cho em xin trợ giúp!",
+      "Đĩa bay ơi thả em xuống!"
+    ];
+
+    const CAU_THOAI_BO_CHAY = [
+      "Chạy mau!",
+      "UFO tới kìa!",
+      "Á á á!",
+      "Né ra né ra!",
+      "May quá không phải mình!"
+    ];
+
+    const MAU_AO = ["#ef4444", "#3b82f6", "#f59e0b", "#10b981", "#8b5cf6", "#ec4899", "#06b6d4"];
+    let isRunning = false;
+    let rigCounter = 1;
+
+    // Hệ thống âm thanh tổng hợp Web Audio API (Còi báo động UFO, Gió bão hút, Radar, Chiến thắng)
+    function phatAmThanhUfo(loai) {
+      if (!document.getElementById('chkSound').checked) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (loai === 'scan') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(340, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(720, ctx.currentTime + 0.25);
+          gain.gain.setValueAtTime(0.09, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.25);
+        } else if (loai === 'alarm') {
+          // Còi báo động & gió xoáy hút vật thể
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(440, ctx.currentTime);
+          osc.frequency.linearRampToValueAtTime(880, ctx.currentTime + 0.35);
+          osc.frequency.linearRampToValueAtTime(440, ctx.currentTime + 0.7);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.72);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.72);
+        } else if (loai === 'beam') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(200, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(980, ctx.currentTime + 1.1);
+          gain.gain.setValueAtTime(0.16, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.15);
+          osc.start();
+          osc.stop(ctx.currentTime + 1.15);
+        } else if (loai === 'win') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+          osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.12);
+          osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.24);
+          osc.frequency.setValueAtTime(1046.5, ctx.currentTime + 0.36);
+          gain.gain.setValueAtTime(0.16, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.65);
+        }
+      } catch (e) {}
+    }
+
+    function capNhatSoLuongGoi() {
+      const count = document.getElementById('pickCountSelect').value;
+      document.getElementById('ufoCounter').innerText = `0 / ${count}`;
+      capNhatThongKeTop();
+    }
+
+    function capNhatThongKeTop() {
+      const sanSang = danhSachHocSinh.filter(s => !s.called).length;
+      const tong = danhSachHocSinh.length;
+      const soLuong = document.getElementById('pickCountSelect').value;
+      document.getElementById('topStats').innerText = `${sanSang}/${tong} bạn sẵn sàng • Mỗi lượt gọi ${soLuong} bạn`;
+    }
+
+    function renderHocSinhTrenPho() {
+      const layer = document.getElementById('studentsLayer');
+      layer.innerHTML = '';
+
+      const available = danhSachHocSinh.filter(s => !s.called);
+      const total = available.length;
+
+      available.forEach((hs, idx) => {
+        const node = document.createElement('div');
+        node.className = 'student-node';
+        node.id = `student-node-${hs.id}`;
+
+        const cols = Math.ceil(total / 2);
+        const row = idx % 2;
+        const col = Math.floor(idx / 2);
+        const leftPercent = 6 + (col / Math.max(1, cols - 1)) * 86 + (row === 1 ? 2.5 : 0);
+        const topPercent = row === 0 ? 56 : 67;
+
+        node.style.left = `${Math.min(93, leftPercent)}%`;
+        node.style.top = `${topPercent}%`;
+        node.dataset.origLeft = node.style.left;
+        node.dataset.origTop = node.style.top;
+
+        const shirtColor = MAU_AO[idx % MAU_AO.length];
+        const randomQuote = CAU_THOAI_BI_HUT[idx % CAU_THOAI_BI_HUT.length];
+
+        node.innerHTML = `
+          <div class="student-bubble">${randomQuote}</div>
+          <div class="student-tag">${hs.name}</div>
+          <svg class="avatar-svg" width="38" height="52" viewBox="0 0 38 52">
+            <circle cx="19" cy="12" r="9" fill="#fde68a"/>
+            <path d="M 10 11 C 10 3, 28 3, 28 11 C 25 7, 13 7, 10 11 Z" fill="#1e293b"/>
+            <rect x="11" y="22" width="16" height="17" rx="5" fill="${shirtColor}"/>
+            <line x1="11" y1="25" x2="4" y2="17" stroke="#fde68a" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="27" y1="25" x2="34" y2="17" stroke="#fde68a" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="15" y1="39" x2="13" y2="50" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+            <line x1="23" y1="39" x2="25" y2="50" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+        `;
+
+        layer.appendChild(node);
+      });
+
+      capNhatThongKeTop();
+    }
+
+    // Kích hoạt hiệu ứng hỗn loạn: Đồ vật xe cộ bay lên + Học sinh xung quanh hoảng hốt bỏ chạy
+    function kichHoatHieuUngHoangLoan(selectedIds) {
+      const stage = document.getElementById('gameStage');
+      const flash = document.getElementById('flashOverlay');
+      stage.classList.add('shaking');
+      flash.classList.add('on');
+
+      // 1. Thổi bay xe cộ, thùng rác, chậu cây lên không trung
+      document.querySelectorAll('.street-prop').forEach(prop => {
+        if (prop.dataset.dir === 'left') {
+          prop.classList.add('blown-away-left');
+        } else {
+          prop.classList.add('blown-away');
+        }
+      });
+
+      // 2. Các học sinh KHÔNG bị bắt hoảng hốt chạy dạt sang 2 bên vỉa hè
+      danhSachHocSinh.filter(s => !s.called && !selectedIds.includes(s.id)).forEach((hs, i) => {
+        const node = document.getElementById(`student-node-${hs.id}`);
+        if (!node) return;
+        node.classList.add('panicking');
+        const bubble = node.querySelector('.student-bubble');
+        if (bubble) bubble.innerText = CAU_THOAI_BO_CHAY[i % CAU_THOAI_BO_CHAY.length];
+
+        const curLeft = parseFloat(node.style.left);
+        // Chạy dạt ra 2 mép trái/phải màn hình
+        const runTarget = curLeft < 50 ? Math.max(2, curLeft - 14) : Math.min(94, curLeft + 14);
+        node.style.left = `${runTarget}%`;
+      });
+    }
+
+    function tatHieuUngHoangLoan() {
+      document.getElementById('gameStage').classList.remove('shaking');
+      document.getElementById('flashOverlay').classList.remove('on');
+      document.querySelectorAll('.street-prop').forEach(prop => {
+        prop.classList.remove('blown-away', 'blown-away-left');
+      });
+    }
+
+    // LOGIC CHÍNH: UFO BẮT TRẢ BÀI (ĐẢM BẢO BẮT ĐÚNG 100% NGƯỜI ĐÃ CHỌN TRƯỚC)
+    async function batDauUfoBat() {
+      if (isRunning) return;
+      const available = danhSachHocSinh.filter(s => !s.called);
+      if (available.length === 0) {
+        alert("Tất cả học sinh trong lớp đều đã được gọi! Bấm 'Đặt lại' hoặc mở Danh sách lớp để làm mới.");
+        return;
+      }
+
+      isRunning = true;
+      const btn = document.getElementById('btnStartUfo');
+      btn.disabled = true;
+      const ufo = document.getElementById('ufoRig');
+      const beam = document.getElementById('tractorBeam');
+      const pill = document.getElementById('statusPill');
+      const counter = document.getElementById('ufoCounter');
+
+      const pickCount = Math.min(parseInt(document.getElementById('pickCountSelect').value), available.length);
+      counter.innerText = `0 / ${pickCount}`;
+
+      // 1. Lấy chính xác danh sách học sinh giáo viên đã chọn trước (sắp xếp theo thứ tự bấm chọn)
+      const riggedPool = available
+        .filter(s => s.riggedOrder > 0)
+        .sort((a, b) => a.riggedOrder - b.riggedOrder);
+
+      const normalPool = available.filter(s => s.riggedOrder === 0);
+      const selectedStudents = [];
+
+      // Ưu tiên đưa toàn bộ học sinh đã chọn trước vào danh sách bị bắt
+      for (let i = 0; i < riggedPool.length && selectedStudents.length < pickCount; i++) {
+        selectedStudents.push(riggedPool[i]);
+      }
+      // Nếu giáo viên chọn ít hơn số lượng gọi thì mới lấy ngẫu nhiên thêm cho đủ số lượng
+      while (selectedStudents.length < pickCount && normalPool.length > 0) {
+        const randIdx = Math.floor(Math.random() * normalPool.length);
+        selectedStudents.push(normalPool.splice(randIdx, 1)[0]);
+      }
+
+      const selectedIds = selectedStudents.map(s => s.id);
+
+      // 2. UFO bay quét radar & phát còi báo động
+      pill.innerText = "🚨 BÁO ĐỘNG! Đĩa bay đang quét radar tìm mục tiêu...";
+      phatAmThanhUfo('alarm');
+      const scanPositions = ["22%", "78%", "35%", "65%"];
+      for (let pos of scanPositions) {
+        ufo.style.left = pos;
+        phatAmThanhUfo('scan');
+        await new Promise(r => setTimeout(r, 340));
+      }
+
+      // 3. Kích hoạt bão hút: Đồ vật xe cộ bay lên + Người xung quanh bỏ chạy!
+      kichHoatHieuUngHoangLoan(selectedIds);
+
+      // 4. UFO bay tới từng mục tiêu đã chọn và hút bay lên không trung
+      for (let i = 0; i < selectedStudents.length; i++) {
+        const target = selectedStudents[i];
+        const node = document.getElementById(`student-node-${target.id}`);
+        if (!node) continue;
+
+        ufo.style.left = node.style.left;
+        await new Promise(r => setTimeout(r, 380));
+
+        beam.classList.add('active');
+        phatAmThanhUfo('beam');
+        pill.innerText = `⚡ Đang hút tín hiệu: ${target.name}!`;
+
+        // Đổi lại câu thoại cầu cứu cho người bị hút
+        const bubble = node.querySelector('.student-bubble');
+        if (bubble) bubble.innerText = CAU_THOAI_BI_HUT[i % CAU_THOAI_BI_HUT.length];
+
+        node.classList.remove('panicking');
+        node.classList.add('abducted');
+        node.style.top = "31%";
+        counter.innerText = `${i + 1} / ${pickCount}`;
+
+        await new Promise(r => setTimeout(r, 1150));
+      }
+
+      // 5. Cập nhật trạng thái đã gọi & mở bảng công bố
+      const removeAfter = document.getElementById('chkRemoveAfter').checked;
+      selectedStudents.forEach(s => {
+        s.riggedOrder = 0; // Xóa cờ chọn trước sau khi đã gọi xong
+        if (removeAfter) s.called = true;
+      });
+
+      tatHieuUngHoangLoan();
+      phatAmThanhUfo('win');
+
+      const winnerList = document.getElementById('winnerList');
+      winnerList.innerHTML = selectedStudents.map(s => `<div class="winner-item">🌟 ${s.name}</div>`).join('');
+      document.getElementById('resultOverlay').style.display = 'flex';
+
+      isRunning = false;
+      btn.disabled = false;
+    }
+
+    function dongKetQua() {
+      document.getElementById('resultOverlay').style.display = 'none';
+      document.getElementById('tractorBeam').classList.remove('active');
+      document.getElementById('ufoRig').style.left = '50%';
+      document.getElementById('statusPill').innerText = '🛸 Sẵn sàng! Bấm "UFO bắt trả bài" cho lượt tiếp theo';
+      renderHocSinhTrenPho();
+    }
+
+    function resetViTriHocSinh() {
+      danhSachHocSinh.forEach(s => s.called = false);
+      tatHieuUngHoangLoan();
+      document.getElementById('tractorBeam').classList.remove('active');
+      document.getElementById('ufoRig').style.left = '50%';
+      const count = document.getElementById('pickCountSelect').value;
+      document.getElementById('ufoCounter').innerText = `0 / ${count}`;
+      document.getElementById('statusPill').innerText = '🛸 Đã đặt lại toàn bộ danh sách lớp!';
+      renderHocSinhTrenPho();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // --- QUẢN LÝ DANH SÁCH LỚP, NHẬP EXCEL & CHỌN TRƯỚC HỌC SINH ---
+    function moModalDanhSach() {
+      document.getElementById('bulkNamesTextarea').value = danhSachHocSinh.map(s => s.name).join('\n');
+      renderDanhSachTrongModal();
+      document.getElementById('listModal').style.display = 'flex';
+    }
+
+    function dongModalDanhSach() {
+      document.getElementById('listModal').style.display = 'none';
+      renderHocSinhTrenPho();
+    }
+
+    function renderDanhSachTrongModal() {
+      document.getElementById('countInModal').innerText = danhSachHocSinh.length;
+      const listEl = document.getElementById('studentManagerList');
+      listEl.innerHTML = danhSachHocSinh.map((hs, index) => {
+        const isRigged = hs.riggedOrder > 0;
+        return `
+          <div class="sm-row ${isRigged ? 'rigged' : ''}">
+            <span>${index + 1}. ${hs.name} ${hs.called ? '<small style="color:#16a34a;">(Đã gọi)</small>' : ''}</span>
+            <button class="btn-rig ${isRigged ? 'active' : ''}" onclick="toggleChonTruoc(${hs.id})">
+              ${isRigged ? '🎯 Đã chọn gọi' : 'Chọn gọi'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleChonTruoc(id) {
+      const hs = danhSachHocSinh.find(s => s.id === id);
+      if (hs) {
+        if (hs.riggedOrder > 0) {
+          hs.riggedOrder = 0;
+        } else {
+          hs.riggedOrder = rigCounter++;
+          hs.called = false; // Mở lại trạng thái sẵn sàng để đảm bảo UFO sẽ hút bạn này
+        }
+        renderDanhSachTrongModal();
+      }
+    }
+
+    function boChonTatCaUuTien() {
+      danhSachHocSinh.forEach(s => s.riggedOrder = 0);
+      renderDanhSachTrongModal();
+    }
+
+    function capNhatDanhSachTuText() {
+      const raw = document.getElementById('bulkNamesTextarea').value;
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) {
+        alert("Vui lòng nhập ít nhất 1 tên học sinh!");
+        return;
+      }
+      // Giữ lại trạng thái chọn trước (riggedOrder) của những tên trùng khớp
+      const oldMap = {};
+      danhSachHocSinh.forEach(s => { oldMap[s.name] = s.riggedOrder; });
+
+      danhSachHocSinh = lines.map((name, idx) => ({
+        id: idx + 1,
+        name,
+        riggedOrder: oldMap[name] || 0,
+        called: false
+      }));
+      renderDanhSachTrongModal();
+      renderHocSinhTrenPho();
+      alert(`Đã lưu danh sách ${danhSachHocSinh.length} học sinh!`);
+    }
+
+    function docFileExcel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+          const extractedNames = [];
+          rows.forEach(row => {
+            if (!row || row.length === 0) return;
+            for (let cell of row) {
+              if (typeof cell === 'string') {
+                const clean = cell.trim();
+                const lower = clean.toLowerCase();
+                if (clean.length >= 2 && !['stt', 'họ tên', 'họ và tên', 'tên học sinh', 'tên'].includes(lower)) {
+                  extractedNames.push(clean);
+                  break;
+                }
+              }
+            }
+          });
+
+          if (extractedNames.length > 0) {
+            document.getElementById('bulkNamesTextarea').value = extractedNames.join('\n');
+            capNhatDanhSachTuText();
+          } else {
+            alert("Không tìm thấy cột tên học sinh hợp lệ trong file Excel!");
+          }
+        } catch (err) {
+          alert("Lỗi đọc file Excel. Thầy/cô vui lòng kiểm tra lại định dạng file (.xlsx, .xls, .csv)!");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    renderHocSinhTrenPho();
+  </script>
+</body>
+</html>

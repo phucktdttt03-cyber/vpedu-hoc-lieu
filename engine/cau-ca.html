@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Câu Cá - Gọi Trả Bài Cũ | VPEDU.IO.VN</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Nunito', sans-serif; }
+    body {
+      background: #fdfbf7;
+      color: #1e293b;
+      padding: 16px;
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Thanh điều hướng trên cùng */
+    .top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn-back {
+      text-decoration: none;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #cbd5e1;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .btn-list-modal {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 99px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-mini {
+      padding: 5px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 99px;
+      background: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-mini:hover { background: #f8fafc; }
+
+    /* KHUNG HỒ CÂU CÁ (Phủ kín 100% khi bấm Toàn màn hình) */
+    .pond-stage {
+      position: relative;
+      width: 100%;
+      height: 530px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 3px solid #15803d;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.15);
+      background: #38bdf8;
+      user-select: none;
+      cursor: pointer;
+    }
+    .pond-stage:fullscreen,
+    .pond-stage:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+    }
+
+    .custom-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .pond-bg-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Đồng hồ đếm ngược góc trái */
+    .timer-badge {
+      position: absolute;
+      left: 18px;
+      top: 16px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 3px solid #334155;
+      border-radius: 16px;
+      padding: 6px 16px;
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.22);
+      z-index: 25;
+      pointer-events: none;
+    }
+    .timer-badge.urgent {
+      background: #b91c1c;
+      color: #ffffff;
+      border-color: #ffffff;
+    }
+    .timer-badge.urgent .sec-txt { color: #fef08a; }
+    .timer-badge .sec-num { font-size: 32px; font-weight: 900; line-height: 1; }
+    .timer-badge .sec-txt { font-size: 13px; font-weight: 800; color: #475569; }
+
+    /* Nút nổi Toàn màn hình */
+    .fs-controls {
+      display: none;
+      position: absolute;
+      left: 150px;
+      top: 20px;
+      gap: 8px;
+      z-index: 30;
+    }
+    .pond-stage:fullscreen .fs-controls,
+    .pond-stage:-webkit-full-screen .fs-controls {
+      display: flex;
+    }
+    .btn-fs-action {
+      border: 2px solid #ffffff;
+      padding: 7px 16px;
+      border-radius: 99px;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+    }
+    .btn-fs-start { background: #16a34a; color: #ffffff; }
+    .btn-fs-start:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-fs-exit { background: #334155; color: #ffffff; }
+
+    /* Nhân vật Cô giáo / Thầy giáo đứng trên cầu gỗ góc phải */
+    .angler-box {
+      position: absolute;
+      right: 6%;
+      top: 5%;
+      width: 125px;
+      height: 155px;
+      z-index: 12;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.25));
+    }
+    .angler-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* Lớp SVG vẽ dây câu, phao đỏ và lưỡi câu động */
+    .fishing-line-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 16;
+      pointer-events: none;
+    }
+
+    /* Bong bóng thông báo "Hụt rồi!" trên mặt nước */
+    .miss-bubble {
+      display: none;
+      position: absolute;
+      transform: translate(-50%, -145%);
+      background: #ffffff;
+      color: #dc2626;
+      border: 2.5px solid #dc2626;
+      border-radius: 99px;
+      padding: 4px 16px;
+      font-size: 15px;
+      font-weight: 900;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      z-index: 24;
+      pointer-events: none;
+      white-space: nowrap;
+      animation: popMiss 0.22s ease-out;
+    }
+    @keyframes popMiss {
+      from { transform: translate(-50%, -120%) scale(0.7); }
+      to { transform: translate(-50%, -145%) scale(1); }
+    }
+    .miss-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 7px 6px 0;
+      border-style: solid;
+      border-color: #dc2626 transparent transparent;
+    }
+
+    /* Gợi ý bấm vào mặt hồ */
+    .tap-hint-pill {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.62);
+      color: #ffffff;
+      padding: 6px 20px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 800;
+      z-index: 18;
+      pointer-events: none;
+      backdrop-filter: blur(2px);
+    }
+
+    /* Lớp chứa đàn cá bơi trong hồ */
+    .fish-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .fish-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 78px;
+      height: 48px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: transform 0.15s ease;
+    }
+    .fish-node svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.28));
+    }
+    .fish-label {
+      position: absolute;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.85), 0 0 4px rgba(0,0,0,0.7);
+      max-width: 54px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      z-index: 2;
+    }
+    /* Cá đang bị kéo lên */
+    .fish-node.hooked {
+      z-index: 20;
+      transform: translate(-50%, -50%) scale(1.18) rotate(-18deg);
+      filter: drop-shadow(0 0 12px #facc15);
+    }
+    /* Cá bị tuột lưỡi rơi xuống nước */
+    .fish-node.falling {
+      z-index: 19;
+      transform: translate(-50%, -50%) rotate(22deg);
+    }
+
+    /* Vòng sóng nước khi cá rơi tõm xuống hồ */
+    .water-splash {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 24px;
+      height: 12px;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 14;
+      animation: splashRing 0.55s ease-out forwards;
+    }
+    @keyframes splashRing {
+      from { width: 20px; height: 10px; opacity: 0.95; }
+      to { width: 115px; height: 52px; opacity: 0; }
+    }
+
+    /* Bảng thông báo kết quả cá cắn câu */
+    .result-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      justify-content: center;
+      align-items: center;
+      z-index: 28;
+      background: rgba(15, 23, 42, 0.32);
+      cursor: default;
+    }
+    .result-card {
+      background: #ffffff;
+      border: 4px solid #0284c7;
+      border-radius: 24px;
+      padding: 24px 34px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.38);
+      max-width: 450px;
+      width: 90%;
+      animation: popCard 0.28s ease-out;
+    }
+    @keyframes popCard {
+      from { transform: scale(0.82); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .result-sub { font-size: 16px; font-weight: 900; color: #0369a1; margin-bottom: 6px; }
+    .result-names { font-size: 34px; font-weight: 900; color: #dc2626; line-height: 1.25; margin-bottom: 16px; }
+    .btn-next-turn {
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      padding: 10px 26px;
+      border-radius: 99px;
+      font-size: 14.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* Pháo giấy */
+    .confetti-piece {
+      position: absolute;
+      width: 9px;
+      height: 14px;
+      top: -20px;
+      z-index: 26;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      to { transform: translateY(580px) rotate(720deg); opacity: 0.85; }
+    }
+
+    /* Bảng điều khiển phía dưới */
+    .control-panel {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-top: 14px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+    .panel-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .remain-text { font-size: 14px; font-weight: 800; color: #475569; text-transform: uppercase; }
+    .btn-start {
+      background: #e15b49;
+      color: #ffffff;
+      border: none;
+      padding: 11px 32px;
+      border-radius: 99px;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(225, 91, 73, 0.35);
+      transition: 0.15s;
+    }
+    .btn-start:hover { background: #c84635; transform: translateY(-1px); }
+    .btn-start:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .options-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #334155;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .options-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .options-row select {
+      padding: 5px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 99px;
+      background: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Hộp chọn nhiều học sinh cùng lúc */
+    .multi-rig-wrap { position: relative; display: inline-block; }
+    .btn-rig-trigger {
+      background: #fefce8;
+      border: 1.5px dashed #eab308;
+      color: #854d0e;
+      padding: 5px 14px;
+      border-radius: 99px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-rig-trigger:hover { background: #fef9c3; }
+    .rig-dropdown-panel {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      width: 270px;
+      background: #ffffff;
+      border: 2px solid #eab308;
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
+      z-index: 60;
+      padding: 12px;
+    }
+    .rig-dropdown-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #854d0e;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #fef08a;
+      margin-bottom: 8px;
+    }
+    .rig-checklist {
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .rig-check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .rig-check-item:hover { background: #fefce8; }
+    .rig-check-item input { accent-color: #ca8a04; width: 15px; height: 15px; }
+
+    .slider-row { margin-top: 12px; }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .slider-header span:last-child { color: #e15b49; font-weight: 900; }
+    input[type="range"] { width: 100%; accent-color: #e15b49; cursor: pointer; }
+
+    /* Popup nhập danh sách học sinh */
+    .list-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      justify-content: center;
+      align-items: center;
+      z-index: 110;
+      padding: 16px;
+    }
+    .list-card {
+      background: #ffffff;
+      border-radius: 20px;
+      max-width: 480px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.3);
+    }
+    .list-card textarea {
+      width: 100%;
+      height: 180px;
+      padding: 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 14px;
+      margin: 10px 0;
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="top-nav">
+    <a href="../index.html" class="btn-back">← Quay lại Thư viện</a>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn-list-modal" onclick="moModalDanhSach()">📋 Nhập danh sách lớp / File Excel</button>
+      <button class="btn-mini" onclick="datLaiLuotGoi()">🔄 Đặt lại tất cả</button>
+    </div>
+  </div>
+
+  <!-- KHU VỰC HỒ CÂU CÁ -->
+  <div class="pond-stage" id="pondStage" onclick="xuLyClickHoCa(event)">
+    <!-- Ảnh nền tự tạo đặt tại assets/cau-ca-bg.jpg -->
+    <img src="../assets/cau-ca-bg.jpg" alt="Hồ câu cá" class="custom-bg-img" onerror="this.style.display='none'">
+
+    <!-- Cảnh nền hồ sen & cầu gỗ dự phòng SVG -->
+    <svg class="pond-bg-svg" viewBox="0 0 1100 530" preserveAspectRatio="none">
+      <rect width="1100" height="170" fill="#bae6fd"/>
+      <path d="M0,135 Q280,75 560,125 T1100,105 L1100,190 L0,190 Z" fill="#86efac"/>
+      <rect y="150" width="1100" height="380" fill="#4ade80"/>
+      <ellipse cx="550" cy="340" rx="515" ry="175" fill="#38bdf8" stroke="#16a34a" stroke-width="6"/>
+      <ellipse cx="550" cy="345" rx="465" ry="145" fill="#7dd3fc" opacity="0.55"/>
+      <g fill="#15803d" opacity="0.85">
+        <rect x="780" y="20" width="10" height="145" rx="4"/>
+        <rect x="810" y="15" width="12" height="150" rx="4"/>
+        <rect x="845" y="25" width="10" height="140" rx="4"/>
+        <rect x="980" y="10" width="12" height="155" rx="4"/>
+        <rect x="1015" y="20" width="10" height="145" rx="4"/>
+      </g>
+      <g fill="#b45309" stroke="#78350f" stroke-width="2.5">
+        <rect x="875" y="185" width="15" height="55"/>
+        <rect x="935" y="195" width="15" height="55"/>
+        <rect x="995" y="185" width="15" height="55"/>
+        <polygon points="860,165 1035,155 1055,188 870,198" fill="#d97706"/>
+      </g>
+      <g>
+        <ellipse cx="145" cy="245" rx="44" ry="16" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+        <circle cx="145" cy="238" r="11" fill="#f472b6"/>
+        <ellipse cx="175" cy="435" rx="55" ry="20" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+        <circle cx="170" cy="425" r="13" fill="#f472b6"/>
+        <ellipse cx="945" cy="410" rx="48" ry="17" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+        <circle cx="945" cy="402" r="11" fill="#f472b6"/>
+      </g>
+    </svg>
+
+    <!-- Đồng hồ đếm ngược góc trái -->
+    <div class="timer-badge" id="timerBadge">
+      <span style="font-size:24px;">⏱️</span>
+      <span class="sec-num" id="timerDisplay">20</span>
+      <span class="sec-txt">giây</span>
+    </div>
+
+    <!-- Nút nổi Toàn màn hình -->
+    <div class="fs-controls">
+      <button class="btn-fs-action btn-fs-start" id="btnFsStart" onclick="event.stopPropagation(); batDauCauCa()">▶ Bắt đầu!</button>
+      <button class="btn-fs-action btn-fs-exit" onclick="event.stopPropagation(); thoatToanManHinh()">✕ Thoát</button>
+    </div>
+
+    <!-- Nhân vật Cô giáo / Thầy giáo đứng trên cầu gỗ -->
+    <div class="angler-box" id="anglerBox"></div>
+
+    <!-- Dây câu & Phao đỏ -->
+    <svg class="fishing-line-svg" id="fishingSvg" viewBox="0 0 1000 500" preserveAspectRatio="none">
+      <path id="rodCurve" d="M 885 88 Q 810 42 745 92" fill="none" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+      <line id="fishingLine" x1="745" y1="92" x2="745" y2="145" stroke="#1e293b" stroke-width="1.8"/>
+      <circle id="fishingFloat" cx="745" cy="145" r="5" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>
+      <path id="fishingHook" d="M 745 145 L 745 156 A 4 4 0 1 1 738 154" fill="none" stroke="#334155" stroke-width="2"/>
+    </svg>
+
+    <!-- Bong bóng "Hụt rồi!" -->
+    <div class="miss-bubble" id="missBubble">Hụt rồi!</div>
+
+    <!-- Lớp đàn cá bơi dưới nước -->
+    <div class="fish-layer" id="fishLayer"></div>
+
+    <!-- Gợi ý bấm vào mặt hồ -->
+    <div class="tap-hint-pill" id="tapHintPill">Bấm vào đây hoặc nút Bắt đầu!</div>
+
+    <!-- Bảng kết quả cá cắn câu -->
+    <div class="result-overlay" id="resultOverlay" onclick="if(event.target===this) dongBangKetQua()">
+      <div class="result-card">
+        <div class="result-sub">🎣 Chúc mừng bạn đã cắn câu!</div>
+        <div class="result-names" id="resultNamesText">15</div>
+        <button class="btn-next-turn" onclick="dongBangKetQua()">Tiếp tục lượt sau</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BẢNG ĐIỀU KHIỂN -->
+  <div class="control-panel">
+    <div class="panel-row-top">
+      <div class="remain-text" id="remainStatus">CÒN 20/20 BẠN CHƯA ĐƯỢC GỌI</div>
+      <button class="btn-start" id="btnStartGame" onclick="batDauCauCa()">Bắt đầu!</button>
+    </div>
+
+    <div class="options-row">
+      <label><input type="checkbox" id="chkExcludeCalled" checked onchange="khoiTaoDanCa()"> Bạn đã được gọi thì nghỉ lượt sau</label>
+      <label><input type="checkbox" id="chkShufflePos"> Trộn vị trí mỗi lượt</label>
+      <label><input type="checkbox" id="chkPlotTwist" checked> Lật kèo: câu được rồi lại tuột cá rơi xuống hồ</label>
+    </div>
+
+    <div class="options-row" style="margin-top:10px; border-bottom:none; padding-bottom:0;">
+      <span>👥 Gọi cùng lúc:
+        <select id="selWinnerCount" onchange="capNhatNhanChonTruoc()">
+          <option value="1">1 bạn</option>
+          <option value="2">2 bạn</option>
+          <option value="3">3 bạn</option>
+          <option value="4">4 bạn</option>
+          <option value="5">5 bạn</option>
+        </select>
+      </span>
+
+      <!-- CHỌN CÔ GIÁO HOẶC THẦY GIÁO -->
+      <span>🎣 Người câu cá:
+        <select id="selAnglerGender" onchange="capNhatNhanVatCauCa()">
+          <option value="co" selected>Cô giáo</option>
+          <option value="thay">Thầy giáo</option>
+        </select>
+      </span>
+
+      <!-- CHỌN TỐC ĐỘ CÂU (Mặc định Chậm) -->
+      <span>⚡ Tốc độ câu:
+        <select id="selFishingSpeed">
+          <option value="0.55">Rất chậm (thư giãn)</option>
+          <option value="0.8" selected>Chậm (nhẹ nhàng)</option>
+          <option value="1.2">Vừa phải</option>
+          <option value="1.8">Nhanh (kịch tính)</option>
+        </select>
+      </span>
+
+      <!-- CHỌN TRƯỚC NHIỀU BẠN CÙNG LÚC -->
+      <div class="multi-rig-wrap" id="multiRigWrap">
+        <button type="button" class="btn-rig-trigger" id="btnRigTrigger" onclick="batTatMenuChonTruoc()">
+          🎯 Chọn trước: 🎲 Ngẫu nhiên ▾
+        </button>
+        <div class="rig-dropdown-panel" id="rigDropdownPanel">
+          <div class="rig-dropdown-header">
+            <span>Tích chọn bạn cắn câu:</span>
+            <button type="button" onclick="boChonTatCaRig()" style="border:none; background:#fef08a; color:#854d0e; padding:2px 8px; border-radius:6px; font-weight:800; cursor:pointer;">Xóa chọn</button>
+          </div>
+          <div class="rig-checklist" id="rigChecklist"></div>
+        </div>
+      </div>
+
+      <label><input type="checkbox" id="chkSound" checked> 🔊 Âm thanh</label>
+
+      <span>🗣️ Đọc tên:
+        <select id="selVoiceLang">
+          <option value="vi-VN" selected>Tiếng Việt</option>
+          <option value="en-US">Tiếng Anh</option>
+          <option value="off">Tắt đọc tên</option>
+        </select>
+      </span>
+
+      <button class="btn-mini" onclick="thuAmThanh()">🔊 Thử âm thanh</button>
+      <button class="btn-mini" onclick="batToanManHinh()" style="background:#eff6ff; border-color:#3b82f6; color:#1d4ed8;">⛶ Toàn màn hình</button>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span>Thời gian chọn</span>
+        <span id="lblDuration">20 giây</span>
+      </div>
+      <input type="range" id="rngDuration" min="5" max="40" value="20" oninput="capNhatThoiGian(this.value)">
+    </div>
+  </div>
+</div>
+
+<!-- POPUP NHẬP DANH SÁCH LỚP -->
+<div class="list-modal" id="listModal" onclick="if(event.target===this) dongModalDanhSach()">
+  <div class="list-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:17px; color:#0f172a;">📋 Danh sách học sinh tham gia</strong>
+      <button onclick="dongModalDanhSach()" style="border:none; background:#f1f5f9; padding:4px 10px; border-radius:8px; font-weight:800; cursor:pointer;">✕</button>
+    </div>
+    <p style="font-size:12.5px; color:#64748b; margin-top:4px;">Nhập mỗi tên hoặc số thứ tự một dòng, hoặc tải trực tiếp từ file Excel (.xlsx, .xls):</p>
+
+    <div style="margin-top:8px;">
+      <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" onchange="docFileExcel(event)" style="font-size:12.5px;">
+    </div>
+
+    <textarea id="txtStudentList" placeholder="Nhập danh sách học sinh..."></textarea>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn-mini" onclick="taoDanhSachSo(20)">Tạo nhanh số 1–20</button>
+      <button class="btn-mini" onclick="taoDanhSachSo(35)">Tạo nhanh số 1–35</button>
+      <button class="btn-list-modal" onclick="luuDanhSachLop()">Lưu & Áp dụng</button>
+    </div>
+  </div>
+</div>
+
+<script src="../data/config.js"></script>
+<script src="../data/auth.js"></script>
+
+<script>
+  // KIỂM TRA QUYỀN VIP KHI MỞ TRÒ CHƠI
+  window.addEventListener('DOMContentLoaded', () => {
+    const moToanBo = (typeof CHE_DO_MO_VIP_TOAN_BO !== 'undefined' && CHE_DO_MO_VIP_TOAN_BO === true);
+    let userVip = false;
+    try {
+      const u = JSON.parse(localStorage.getItem('vpedu_user') || 'null');
+      if (u && u.is_vip_active) userVip = true;
+    } catch (e) {}
+
+    if (!moToanBo && !userVip) {
+      alert('👑 Trò chơi "Câu Cá" dành cho tài khoản VIP! Vui lòng nâng cấp VIP tại trang chủ để mở khóa.');
+      window.location.href = '../index.html';
+    }
+  });
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
+
+  function taoSvgNguoiCau(loai) {
+    if (loai === 'thay') {
+      return `
+        <svg viewBox="0 0 110 150" width="110" height="145">
+          <path d="M42,30 Q60,12 78,30 L78,38 L42,38 Z" fill="#1e293b"/>
+          <circle cx="60" cy="36" r="16" fill="#fed7aa" stroke="#9a3412" stroke-width="2"/>
+          <circle cx="53" cy="35" r="4" fill="none" stroke="#0f172a" stroke-width="1.6"/>
+          <circle cx="64" cy="35" r="4" fill="none" stroke="#0f172a" stroke-width="1.6"/>
+          <line x1="57" y1="35" x2="60" y2="35" stroke="#0f172a" stroke-width="1.6"/>
+          <path d="M55,43 Q60,47 65,43" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+          <rect x="46" y="53" width="28" height="36" rx="5" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+          <polygon points="58,53 62,53 63,76 60,81 57,76" fill="#dc2626"/>
+          <rect x="47" y="89" width="11" height="44" fill="#1e3a8a"/>
+          <rect x="62" y="89" width="11" height="44" fill="#1e3a8a"/>
+          <ellipse cx="51" cy="135" rx="8" ry="4" fill="#0f172a"/>
+          <ellipse cx="66" cy="135" rx="8" ry="4" fill="#0f172a"/>
+        </svg>
+      `;
+    }
+    return `
+      <svg viewBox="0 0 110 150" width="110" height="145">
+        <circle cx="42" cy="32" r="8" fill="#1e293b"/>
+        <circle cx="78" cy="32" r="8" fill="#1e293b"/>
+        <path d="M42,30 Q60,12 78,30 L78,38 L42,38 Z" fill="#1e293b"/>
+        <circle cx="60" cy="36" r="16" fill="#fed7aa" stroke="#9a3412" stroke-width="2"/>
+        <circle cx="54" cy="35" r="2.3" fill="#0f172a"/>
+        <circle cx="65" cy="35" r="2.3" fill="#0f172a"/>
+        <path d="M55,43 Q60,47 65,43" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+        <path d="M46,53 L74,53 L80,118 L40,118 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+        <rect x="48" y="118" width="10" height="18" fill="#ffffff"/>
+        <rect x="62" y="118" width="10" height="18" fill="#ffffff"/>
+      </svg>
+    `;
+  }
+
+  function capNhatNhanVatCauCa() {
+    const loai = document.getElementById('selAnglerGender').value;
+    const box = document.getElementById('anglerBox');
+    const imgName = loai === 'thay' ? 'cau-ca-thay-giao.png' : 'cau-ca-co-giao.png';
+    box.innerHTML = `<img src="../assets/${imgName}" alt="Người câu cá" onerror="this.outerHTML=taoSvgNguoiCau('${loai}')">`;
+  }
+
+  const FISH_PALETTES = [
+    { body: '#fb923c', fin: '#ea580c', stroke: '#9a3412' },
+    { body: '#e879f9', fin: '#c026d3', stroke: '#86198f' },
+    { body: '#60a5fa', fin: '#2563eb', stroke: '#1e3a8a' },
+    { body: '#4ade80', fin: '#16a34a', stroke: '#14532d' },
+    { body: '#f87171', fin: '#dc2626', stroke: '#7f1d1d' }
+  ];
+
+  function taoSvgCa(palette, dir) {
+    const scaleX = dir === 1 ? 1 : -1;
+    return `
+      <svg viewBox="0 0 100 60" style="transform: scaleX(${scaleX});">
+        <path d="M40,14 Q52,3 62,15 Z" fill="${palette.fin}" stroke="${palette.stroke}" stroke-width="2"/>
+        <path d="M44,46 Q52,56 60,45 Z" fill="${palette.fin}" stroke="${palette.stroke}" stroke-width="2"/>
+        <polygon points="24,30 6,14 12,30 6,46" fill="${palette.fin}" stroke="${palette.stroke}" stroke-width="2" stroke-linejoin="round"/>
+        <ellipse cx="54" cy="30" rx="32" ry="18" fill="${palette.body}" stroke="${palette.stroke}" stroke-width="2.2"/>
+        <path d="M68,18 Q63,30 68,42" fill="none" stroke="${palette.stroke}" stroke-width="1.8"/>
+        <circle cx="76" cy="26" r="4.5" fill="#ffffff" stroke="${palette.stroke}" stroke-width="1.5"/>
+        <circle cx="77.5" cy="26" r="2.2" fill="#0f172a"/>
+      </svg>
+    `;
+  }
+
+  let danhSachGoc = Array.from({ length: 20 }, (_, i) => `${i + 1}`);
+  let daDuocGoi = new Set();
+  let danhSachChonTruoc = new Set();
+  let fishes = [];
+  let dangCau = false;
+  let swimAnimId = null;
+  let hookAnimId = null;
+  let countdownInterval = null;
+  let audioCtx = null;
+  let ttsAudio = null;
+
+  const ROD_TIP = { x: 745, y: 92 };
+
+  document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('multiRigWrap');
+    const panel = document.getElementById('rigDropdownPanel');
+    if (wrap && panel && !wrap.contains(e.target)) {
+      panel.style.display = 'none';
+    }
+  });
+
+  function batTatMenuChonTruoc() {
+    const panel = document.getElementById('rigDropdownPanel');
+    panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+  }
+
+  function khoiTaoDanhSachMacDinh() {
+    capNhatNhanVatCauCa();
+    const saved = localStorage.getItem('vpedu_racer_list');
+    if (saved) {
+      try {
+        const arr = JSON.parse(saved);
+        if (Array.isArray(arr) && arr.length >= 2) danhSachGoc = arr;
+      } catch (e) {}
+    }
+    khoiTaoDanCa();
+    batVongLapBoi();
+  }
+
+  function khoiTaoDanCa() {
+    const excludeCalled = document.getElementById('chkExcludeCalled').checked;
+    let ungVien = excludeCalled
+      ? danhSachGoc.filter(ten => !daDuocGoi.has(ten))
+      : [...danhSachGoc];
+
+    if (ungVien.length === 0) ungVien = [...danhSachGoc];
+    if (document.getElementById('chkShufflePos').checked) {
+      ungVien.sort(() => Math.random() - 0.5);
+    }
+
+    fishes = ungVien.map((ten, idx) => {
+      const dir = Math.random() > 0.5 ? 1 : -1;
+      return {
+        id: idx,
+        ten: ten,
+        palette: FISH_PALETTES[idx % FISH_PALETTES.length],
+        x: 20 + Math.random() * 62,
+        y: 47 + Math.random() * 36,
+        vx: dir * (0.04 + Math.random() * 0.045),
+        vy: (Math.random() - 0.5) * 0.02,
+        dir: dir,
+        state: 'swim', // 'swim' | 'caught' | 'falling' | 'winner'
+        fallStartY: 0,
+        fallTargetY: 0,
+        fallStartTime: 0
+      };
+    });
+
+    for (const ten of Array.from(danhSachChonTruoc)) {
+      if (!ungVien.includes(ten)) danhSachChonTruoc.delete(ten);
+    }
+
+    capNhatChecklistChonTruoc(ungVien);
+    renderDanCaDOM();
+    capNhatTrangThaiConLai();
+    datLaiDayCauNghi();
+  }
+
+  function renderDanCaDOM() {
+    const layer = document.getElementById('fishLayer');
+    layer.innerHTML = fishes.map((f, idx) => `
+      <div class="fish-node" id="fish_node_${idx}" style="left:${f.x}%; top:${f.y}%;">
+        ${taoSvgCa(f.palette, f.dir)}
+        <span class="fish-label">${f.ten}</span>
+      </div>
+    `).join('');
+  }
+
+  // Vòng lặp cá bơi lội & xử lý cá bị tuột lưỡi rơi tõm xuống hồ
+  function batVongLapBoi() {
+    if (swimAnimId) cancelAnimationFrame(swimAnimId);
+    function step(now) {
+      const speedMult = parseFloat(document.getElementById('selFishingSpeed').value || '0.8');
+      fishes.forEach((f, idx) => {
+        const el = document.getElementById(`fish_node_${idx}`);
+        if (!el) return;
+
+        // Cá đang bị câu dính lưỡi hoặc đã thắng -> vị trí do cần câu điều khiển
+        if (f.state === 'caught' || f.state === 'winner') return;
+
+        // Cá vừa bị tuột lưỡi -> rơi tự do xuống mặt nước và tạo sóng nước
+        if (f.state === 'falling') {
+          const dt = (now - f.fallStartTime) / 420; // rơi trong 0.42 giây
+          if (dt < 1) {
+            // Rơi nhanh dần theo gia tốc trọng trường
+            f.y = f.fallStartY + (f.fallTargetY - f.fallStartY) * (dt * dt);
+            el.classList.remove('hooked');
+            el.classList.add('falling');
+            el.style.left = `${f.x}%`;
+            el.style.top = `${f.y}%`;
+          } else {
+            f.y = f.fallTargetY;
+            f.state = 'swim';
+            el.classList.remove('falling');
+            taoSongNuoc(f.x, f.y);
+            phatTiengRoiNuoc();
+          }
+          return;
+        }
+
+        // Cá bơi bình thường dưới nước
+        f.x += f.vx * speedMult;
+        f.y += f.vy * speedMult;
+
+        if (f.x < 17) {
+          f.x = 17;
+          f.vx = Math.abs(f.vx);
+          f.dir = 1;
+          capNhatHuongCa(idx, f);
+        } else if (f.x > 85) {
+          f.x = 85;
+          f.vx = -Math.abs(f.vx);
+          f.dir = -1;
+          capNhatHuongCa(idx, f);
+        }
+
+        if (f.y < 46) { f.y = 46; f.vy = Math.abs(f.vy); }
+        else if (f.y > 85) { f.y = 85; f.vy = -Math.abs(f.vy); }
+
+        el.style.left = `${f.x}%`;
+        el.style.top = `${f.y}%`;
+      });
+      swimAnimId = requestAnimationFrame(step);
+    }
+    swimAnimId = requestAnimationFrame(step);
+  }
+
+  function taoSongNuoc(xPercent, yPercent) {
+    const stage = document.getElementById('pondStage');
+    const splash = document.createElement('div');
+    splash.className = 'water-splash';
+    splash.style.left = `${xPercent}%`;
+    splash.style.top = `${yPercent}%`;
+    stage.appendChild(splash);
+    setTimeout(() => splash.remove(), 600);
+  }
+
+  function capNhatHuongCa(idx, fish) {
+    const el = document.getElementById(`fish_node_${idx}`);
+    if (!el) return;
+    const svg = el.querySelector('svg');
+    if (svg) svg.style.transform = `scaleX(${fish.dir === 1 ? 1 : -1})`;
+  }
+
+  function veDayCau(x, y) {
+    const line = document.getElementById('fishingLine');
+    const flt = document.getElementById('fishingFloat');
+    const hook = document.getElementById('fishingHook');
+    if (line) {
+      line.setAttribute('x1', ROD_TIP.x);
+      line.setAttribute('y1', ROD_TIP.y);
+      line.setAttribute('x2', x);
+      line.setAttribute('y2', y);
+    }
+    if (flt) {
+      flt.setAttribute('cx', x);
+      flt.setAttribute('cy', y - 10);
+    }
+    if (hook) {
+      hook.setAttribute('d', `M ${x} ${y - 10} L ${x} ${y + 3} A 4 4 0 1 1 ${x - 7} ${y + 1}`);
+    }
+  }
+
+  function datLaiDayCauNghi() {
+    veDayCau(745, 145);
+    document.getElementById('missBubble').style.display = 'none';
+  }
+
+  function capNhatChecklistChonTruoc(ungVien) {
+    const box = document.getElementById('rigChecklist');
+    box.innerHTML = ungVien.map((ten, idx) => {
+      const checked = danhSachChonTruoc.has(ten) ? 'checked' : '';
+      return `
+        <label class="rig-check-item">
+          <input type="checkbox" value="${ten}" ${checked} onchange="xuLyTichChonTruoc(this)">
+          <span>${idx + 1}. ${ten}</span>
+        </label>
+      `;
+    }).join('');
+    capNhatNhanChonTruoc();
+  }
+
+  function xuLyTichChonTruoc(chk) {
+    if (chk.checked) {
+      danhSachChonTruoc.add(chk.value);
+      const selCount = document.getElementById('selWinnerCount');
+      if (danhSachChonTruoc.size > parseInt(selCount.value, 10)) {
+        selCount.value = String(Math.min(5, danhSachChonTruoc.size));
+      }
+    } else {
+      danhSachChonTruoc.delete(chk.value);
+    }
+    capNhatNhanChonTruoc();
+  }
+
+  function boChonTatCaRig() {
+    danhSachChonTruoc.clear();
+    document.querySelectorAll('#rigChecklist input[type="checkbox"]').forEach(c => c.checked = false);
+    capNhatNhanChonTruoc();
+  }
+
+  function capNhatNhanChonTruoc() {
+    const btn = document.getElementById('btnRigTrigger');
+    if (danhSachChonTruoc.size === 0) {
+      btn.innerHTML = '🎯 Chọn trước: 🎲 Ngẫu nhiên ▾';
+    } else {
+      const arr = Array.from(danhSachChonTruoc);
+      const preview = arr.length <= 2 ? arr.join(', ') : `Đã chọn ${arr.length} bạn`;
+      btn.innerHTML = `🎯 Chọn trước: <strong>${preview}</strong> ▾`;
+    }
+  }
+
+  function xuLyClickHoCa(e) {
+    if (e.target.closest('.result-overlay') || e.target.closest('.fs-controls')) return;
+    if (!dangCau) batDauCauCa();
+  }
+
+  function batDauCauCa() {
+    if (dangCau) return;
+    document.getElementById('rigDropdownPanel').style.display = 'none';
+    document.getElementById('resultOverlay').style.display = 'none';
+    document.getElementById('tapHintPill').style.display = 'none';
+
+    const fixedNames = Array.from(danhSachChonTruoc);
+    if (document.getElementById('btnStartGame').innerText.includes('lượt sau')) {
+      khoiTaoDanCa();
+    }
+    if (fishes.length === 0) return;
+
+    dangCau = true;
+    document.getElementById('btnStartGame').disabled = true;
+    document.getElementById('btnFsStart').disabled = true;
+
+    const totalSec = parseInt(document.getElementById('rngDuration').value, 10);
+    const speedMult = parseFloat(document.getElementById('selFishingSpeed').value || '0.8');
+    const requestedCount = parseInt(document.getElementById('selWinnerCount').value, 10);
+    const winnerCount = Math.min(Math.max(requestedCount, fixedNames.length), fishes.length);
+    const plotTwist = document.getElementById('chkPlotTwist').checked;
+
+    // Xác định danh sách cá chiến thắng thực sự ở cuối giờ
+    const trueWinners = new Set();
+    for (const name of fixedNames) {
+      const foundIdx = fishes.findIndex(f => f.ten === name);
+      if (foundIdx !== -1 && trueWinners.size < winnerCount) {
+        trueWinners.add(foundIdx);
+      }
+    }
+    const remainingIndices = fishes
+      .map((_, i) => i)
+      .filter(i => !trueWinners.has(i))
+      .sort(() => Math.random() - 0.5);
+    for (const idx of remainingIndices) {
+      if (trueWinners.size >= winnerCount) break;
+      trueWinners.add(idx);
+    }
+
+    boChonTatCaRig();
+
+    const mainWinnerIdx = Array.from(trueWinners)[0];
+    const decoyCandidates = fishes.map((_, i) => i).filter(i => !trueWinners.has(i));
+
+    let remainSec = totalSec;
+    const badge = document.getElementById('timerBadge');
+    badge.classList.remove('urgent');
+    document.getElementById('timerDisplay').innerText = String(remainSec).padStart(2, '0');
+
+    const startTime = performance.now();
+    const totalMs = totalSec * 1000;
+    // Thời lượng mỗi nhịp "Thả cần -> Móc cá kéo lên -> Tuột cá rơi xuống" (điều chỉnh theo tốc độ câu)
+    const cycleMs = Math.round(3200 / speedMult);
+    let currentCycleIndex = -1;
+    let cycleFishIdx = 0;
+    let cycleOriginalY = 60;
+    let cycleDropped = false;
+
+    phatTiengThaCau();
+
+    countdownInterval = setInterval(() => {
+      remainSec = Math.max(0, remainSec - 1);
+      document.getElementById('timerDisplay').innerText = String(remainSec).padStart(2, '0');
+      if (remainSec <= 5) badge.classList.add('urgent');
+    }, 1000);
+
+    function animateHook(now) {
+      const elapsed = now - startTime;
+      const timeLeft = totalMs - elapsed;
+
+      // GIAI ĐOẠN CUỐI (2.2 giây cuối): Lao tới móc đúng chú cá chiến thắng và kéo lên
+      if (timeLeft <= 2200 && elapsed < totalMs) {
+        // Nếu có cá đang bị kẹp ở chu kỳ trước thì thả rơi xuống ngay
+        if (fishes[cycleFishIdx] && fishes[cycleFishIdx].state === 'caught') {
+          thaCaRoiXuong(cycleFishIdx, cycleOriginalY, now);
+        }
+        document.getElementById('missBubble').style.display = 'none';
+
+        const winFish = fishes[mainWinnerIdx];
+        if (winFish) {
+          winFish.state = 'winner';
+          const pullRatio = Math.min(1, (2200 - timeLeft) / 2200);
+          const fx = winFish.x * 10;
+          const startY = winFish.y * 5;
+          const currentY = startY - pullRatio * 105;
+
+          veDayCau(fx, currentY);
+          const fishEl = document.getElementById(`fish_node_${mainWinnerIdx}`);
+          if (fishEl) {
+            fishEl.classList.remove('falling');
+            fishEl.classList.add('hooked');
+            fishEl.style.left = `${winFish.x}%`;
+            fishEl.style.top = `${currentY / 5}%`;
+          }
+        }
+        hookAnimId = requestAnimationFrame(animateHook);
+        return;
+      }
+
+      // GIAI ĐOẠN LẶP CHU KỲ: THẢ CẦN -> CÂU ĐƯỢC LUÔN -> KÉO LÊN -> HỤT! CÁ RƠI XUỐNG
+      if (elapsed < totalMs) {
+        const cycleIdx = Math.floor(elapsed / cycleMs);
+        const phase = (elapsed % cycleMs) / cycleMs; // 0.0 -> 1.0
+
+        // Bắt đầu chu kỳ mới: Chọn 1 chú cá để câu
+        if (cycleIdx !== currentCycleIndex) {
+          if (currentCycleIndex >= 0 && fishes[cycleFishIdx] && fishes[cycleFishIdx].state === 'caught') {
+            thaCaRoiXuong(cycleFishIdx, cycleOriginalY, now);
+          }
+          currentCycleIndex = cycleIdx;
+          cycleDropped = false;
+          document.getElementById('missBubble').style.display = 'none';
+
+          const pool = (plotTwist && decoyCandidates.length > 0)
+            ? decoyCandidates
+            : fishes.map((_, i) => i);
+          cycleFishIdx = pool[Math.floor(Math.random() * pool.length)];
+          cycleOriginalY = fishes[cycleFishIdx] ? fishes[cycleFishIdx].y : 62;
+          phatTiengThaCau();
+        }
+
+        const targetFish = fishes[cycleFishIdx];
+        if (targetFish) {
+          const fx = targetFish.x * 10;
+          const baseFy = cycleOriginalY * 5;
+
+          if (phase < 0.25) {
+            // 0% -> 25%: Thả cần lao thẳng xuống đúng miệng chú cá
+            const t = phase / 0.25;
+            const curX = 745 + (fx - 745) * t;
+            const curY = 145 + (baseFy - 145) * t;
+            veDayCau(curX, curY);
+          } else if (phase < 0.68) {
+            // 25% -> 68%: Móc trúng cá và kéo bổng chú cá lên khỏi mặt nước!
+            targetFish.state = 'caught';
+            const liftT = (phase - 0.25) / 0.43;
+            const liftedY = baseFy - liftT * 115; // Kéo cao lên 115px
+
+            veDayCau(fx, liftedY);
+            const fishEl = document.getElementById(`fish_node_${cycleFishIdx}`);
+            if (fishEl) {
+              fishEl.classList.add('hooked');
+              fishEl.style.left = `${targetFish.x}%`;
+              fishEl.style.top = `${liftedY / 5}%`;
+            }
+          } else {
+            // 68% -> 100%: HỤT! Lưỡi câu bật lên, cá tuột khỏi lưỡi rơi tõm xuống hồ
+            if (!cycleDropped) {
+              cycleDropped = true;
+              const dropFromY = (baseFy - 115) / 5;
+              thaCaRoiXuong(cycleFishIdx, cycleOriginalY, now, dropFromY);
+
+              const missEl = document.getElementById('missBubble');
+              missEl.innerText = 'Hụt rồi!';
+              missEl.style.left = `${targetFish.x}%`;
+              missEl.style.top = `${Math.max(22, dropFromY - 4)}%`;
+              missEl.style.display = 'block';
+              phatTiengHut();
+            }
+            // Cần câu nảy nhẹ lên trên
+            const recoilT = (phase - 0.68) / 0.32;
+            const hookY = (baseFy - 115) - Math.sin(recoilT * Math.PI) * 35;
+            veDayCau(fx, hookY);
+          }
+        }
+
+        hookAnimId = requestAnimationFrame(animateHook);
+        return;
+      }
+
+      // KẾT THÚC HẾT GIỜ: Công bố người chiến thắng
+      clearInterval(countdownInterval);
+      dangCau = false;
+      document.getElementById('btnStartGame').disabled = false;
+      document.getElementById('btnFsStart').disabled = false;
+      badge.classList.remove('urgent');
+      document.getElementById('timerDisplay').innerText = '00';
+      document.getElementById('missBubble').style.display = 'none';
+
+      const winners = Array.from(trueWinners).map(i => fishes[i]);
+      Array.from(trueWinners).forEach(idx => {
+        fishes[idx].state = 'winner';
+        daDuocGoi.add(fishes[idx].ten);
+        const el = document.getElementById(`fish_node_${idx}`);
+        if (el) el.classList.add('hooked');
+      });
+
+      capNhatTrangThaiConLai();
+
+      const winNames = winners.map(w => w.ten).join('  •  ');
+      document.getElementById('resultNamesText').innerText = winNames;
+      document.getElementById('resultOverlay').style.display = 'flex';
+
+      banPhaoGiay();
+      phatNhacChienThang();
+
+      const lang = document.getElementById('selVoiceLang').value;
+      const danhSachDoc = winners.map(w => (/^\d+$/.test(w.ten) ? (lang === 'vi-VN' ? `số ${w.ten}` : `number ${w.ten}`) : w.ten)).join(', ');
+      const cauDoc = lang === 'vi-VN'
+        ? `Chúc mừng ${danhSachDoc} đã cắn câu!`
+        : `Congratulations ${danhSachDoc}!`;
+      docTenNguoiThang(cauDoc);
+    }
+
+    hookAnimId = requestAnimationFrame(animateHook);
+  }
+
+  function thaCaRoiXuong(fishIdx, targetY, now, fromY = null) {
+    const f = fishes[fishIdx];
+    if (!f) return;
+    f.state = 'falling';
+    f.fallStartY = fromY !== null ? fromY : f.y;
+    f.fallTargetY = targetY;
+    f.fallStartTime = now;
+  }
+
+  function banPhaoGiay() {
+    const stage = document.getElementById('pondStage');
+    const colors = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ec4899'];
+    for (let i = 0; i < 36; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = Math.random() * 100 + '%';
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDuration = (1.5 + Math.random() * 1.5) + 's';
+      stage.appendChild(piece);
+      setTimeout(() => piece.remove(), 3200);
+    }
+  }
+
+  function dongBangKetQua() {
+    document.getElementById('resultOverlay').style.display = 'none';
+    document.getElementById('btnStartGame').innerText = 'Câu lượt sau!';
+    khoiTaoDanCa();
+  }
+
+  function capNhatTrangThaiConLai() {
+    const conLai = danhSachGoc.filter(t => !daDuocGoi.has(t)).length;
+    document.getElementById('remainStatus').innerText = `CÒN ${conLai}/${danhSachGoc.length} BẠN CHƯA ĐƯỢC GỌI`;
+  }
+
+  function datLaiLuotGoi() {
+    if (dangCau) return;
+    daDuocGoi.clear();
+    boChonTatCaRig();
+    khoiTaoDanCa();
+    document.getElementById('resultOverlay').style.display = 'none';
+    document.getElementById('tapHintPill').style.display = 'block';
+  }
+
+  function capNhatThoiGian(val) {
+    document.getElementById('lblDuration').innerText = `${val} giây`;
+    if (!dangCau) {
+      document.getElementById('timerDisplay').innerText = String(val).padStart(2, '0');
+    }
+  }
+
+  // Quản lý danh sách lớp & nhập Excel
+  function moModalDanhSach() {
+    document.getElementById('txtStudentList').value = danhSachGoc.join('\n');
+    document.getElementById('listModal').style.display = 'flex';
+  }
+  function dongModalDanhSach() {
+    document.getElementById('listModal').style.display = 'none';
+  }
+  function taoDanhSachSo(soLuong) {
+    const arr = Array.from({ length: soLuong }, (_, i) => `${i + 1}`);
+    document.getElementById('txtStudentList').value = arr.join('\n');
+  }
+  function luuDanhSachLop() {
+    const lines = document.getElementById('txtStudentList').value
+      .split('\n')
+      .map(s => s.trim())
+      .filter(s => s && !/^(stt|họ\s*tên|họ\s*và\s*tên|tên\s*học\s*sinh)$/i.test(s));
+
+    if (lines.length < 2) {
+      alert('Vui lòng nhập ít nhất 2 học sinh!');
+      return;
+    }
+    danhSachGoc = lines;
+    daDuocGoi.clear();
+    boChonTatCaRig();
+    localStorage.setItem('vpedu_racer_list', JSON.stringify(danhSachGoc));
+    dongModalDanhSach();
+    khoiTaoDanCa();
+  }
+
+  function docFileExcel(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      const data = new Uint8Array(evt.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+      const names = rows
+        .map(r => (r[0] !== undefined ? String(r[0]).trim() : ''))
+        .filter(s => s && !/^(stt|họ\s*tên|họ\s*và\s*tên|tên\s*học\s*sinh)$/i.test(s));
+      if (names.length > 0) {
+        document.getElementById('txtStudentList').value = names.join('\n');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // Âm thanh & Giọng đọc Tiếng Việt
+  function getAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function phatTiengThaCau() {
+    if (!document.getElementById('chkSound').checked) return;
+    try {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.22);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.24);
+    } catch (e) {}
+  }
+
+  function phatTiengHut() {
+    if (!document.getElementById('chkSound').checked) return;
+    try {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(380, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(160, ctx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.11, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.2);
+    } catch (e) {}
+  }
+
+  function phatTiengRoiNuoc() {
+    if (!document.getElementById('chkSound').checked) return;
+    try {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(190, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(340, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.16);
+    } catch (e) {}
+  }
+
+  function phatNhacChienThang() {
+    if (!document.getElementById('chkSound').checked) return;
+    try {
+      const ctx = getAudioCtx();
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.12);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.12);
+        osc.stop(ctx.currentTime + i * 0.12 + 0.35);
+      });
+    } catch (e) {}
+  }
+
+  function thuAmThanh() {
+    phatNhacChienThang();
+    const lang = document.getElementById('selVoiceLang').value;
+    if (lang === 'en-US') {
+      docTenNguoiThang('Hello class, let us go fishing!');
+    } else {
+      docTenNguoiThang('Xin chào cả lớp, cá nào sắp cắn câu đây!');
+    }
+  }
+
+  function docTenNguoiThang(text) {
+    const lang = document.getElementById('selVoiceLang').value;
+    if (lang === 'off') return;
+
+    if (ttsAudio) {
+      ttsAudio.pause();
+      ttsAudio = null;
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    if (lang === 'vi-VN') {
+      const voices = ('speechSynthesis' in window) ? window.speechSynthesis.getVoices() : [];
+      const viVoice = voices.find(v => v.lang.toLowerCase().includes('vi'));
+
+      if (viVoice) {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.voice = viVoice;
+        utter.lang = 'vi-VN';
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+      } else {
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=${encodeURIComponent(text)}`;
+        ttsAudio = new Audio(url);
+        ttsAudio.play().catch(() => {});
+      }
+    } else {
+      if ('speechSynthesis' in window) {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+  }
+
+  function batToanManHinh() {
+    const stage = document.getElementById('pondStage');
+    if (!document.fullscreenElement) {
+      if (stage.requestFullscreen) {
+        stage.requestFullscreen().catch(() => {});
+      } else if (stage.webkitRequestFullscreen) {
+        stage.webkitRequestFullscreen();
+      }
+    } else {
+      thoatToanManHinh();
+    }
+  }
+
+  function thoatToanManHinh() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  }
+
+  khoiTaoDanhSachMacDinh();
+</script>
+</body>
+</html>

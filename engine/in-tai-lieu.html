@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vườn Hoa Chữ Đẹp - Khổ A4 Chuẩn Ô Ly - VPEDU.IO.VN</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    /* NHÚNG FONT TIỂU HỌC CHUẨN */
+    @font-face {
+      font-family: 'TieuHocChuan';
+      src: local('HP001 4 hang normal'), local('HP001 4 hang ke'), local('HP001'),
+           url('../fonts/HP001.ttf') format('truetype'),
+           url('../fonts/HP001_4_hang_normal.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'TieuHocDam';
+      src: local('HP001 4 hang bold'),
+           url('../fonts/HP001_4_hang_bold.ttf') format('truetype'),
+           url('../fonts/HP001.ttf') format('truetype');
+      font-weight: bold;
+      font-style: normal;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Nunito', sans-serif; }
+    body {
+      background: #e6f4ea;
+      color: #1e293b;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .top-notice {
+      background: #f0fdf4;
+      padding: 4px 18px;
+      font-size: 12px;
+      color: #166534;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #bbf7d0;
+    }
+
+    /* Header xanh ngọc */
+    .app-header {
+      background: linear-gradient(90deg, #0d9488 0%, #14b8a6 50%, #0ea5e9 100%);
+      padding: 8px 18px 0 18px;
+      color: white;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .btn-top {
+      border: none;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.12);
+    }
+    .btn-home { background: rgba(255,255,255,0.2); color: white; text-decoration: none; }
+    .btn-pdf { background: #ffffff; color: #0f766e; }
+    .btn-print { background: #f59e0b; color: white; }
+    .btn-vip { background: #facc15; color: #451a03; }
+    .btn-vip.active { background: #dcfce7; color: #15803d; border: 2px solid #22c55e; }
+
+    .ribbon-tabs { display: flex; gap: 4px; }
+    .r-tab {
+      padding: 5px 16px;
+      border-radius: 10px 10px 0 0;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      color: rgba(255,255,255,0.9);
+      background: rgba(255,255,255,0.12);
+    }
+    .r-tab.active { background: #fefce8; color: #854d0e; }
+
+    /* Thanh Ribbon 3 nhóm */
+    .ribbon-bar {
+      background: #fefce8;
+      padding: 8px 16px;
+      display: grid;
+      grid-template-columns: 1.35fr 1.1fr 1.2fr;
+      gap: 12px;
+      border-bottom: 2px solid #fde047;
+    }
+    @media (max-width: 1050px) { .ribbon-bar { grid-template-columns: 1fr; overflow-y: auto; max-height: 170px; } }
+
+    .ribbon-group {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-radius: 12px;
+      padding: 7px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .group-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; font-size: 12px; font-weight: 700; }
+    .group-label {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #92400e;
+      border-top: 1px dashed #fde68a;
+      padding-top: 2px;
+      margin-top: 2px;
+    }
+    .ribbon-group select, .ribbon-group input[type="number"] {
+      padding: 3px 7px;
+      border: 1px solid #d97706;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      background: white;
+    }
+
+    /* Khu vực chính */
+    .main-area {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 16px;
+      padding: 12px 16px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #e0f2fe 0%, #dcfce7 100%);
+    }
+    @media (max-width: 900px) { .main-area { grid-template-columns: 1fr; overflow-y: auto; } }
+
+    .left-panel {
+      background: #fffbeb;
+      border: 2px solid #fcd34d;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow-y: auto;
+    }
+    .left-title { font-size: 15px; font-weight: 800; color: #b45309; }
+    .quick-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .pill {
+      background: white; border: 1px solid #f59e0b; color: #92400e;
+      padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .pill:hover { background: #fef3c7; }
+    .left-panel textarea {
+      width: 100%; height: 110px; padding: 9px; border: 1.5px solid #cbd5e1;
+      border-radius: 10px; font-size: 14px; line-height: 1.5; resize: none; outline: none;
+    }
+
+    /* Box Thương hiệu Giáo viên */
+    .brand-card {
+      background: #fff;
+      border: 1.5px solid #fcd34d;
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .brand-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #b45309;
+    }
+    .vip-pill {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #f59e0b;
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-size: 10px;
+    }
+
+    .canvas-scroll {
+      overflow-y: auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding-bottom: 24px;
+    }
+
+    /* KHỔ GIẤY A4 CHUẨN (210mm x 296mm) */
+    .notebook-page {
+      width: 210mm;
+      height: 296mm;
+      background: #ffffff;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.14);
+      padding: 11mm 10mm 12mm 10mm;
+      position: relative;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .vip-page-header {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1.5px solid #0284c7;
+      padding-bottom: 5px;
+      margin-bottom: 8px;
+      width: 720px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .vip-page-left { display: flex; align-items: center; gap: 10px; }
+    .vip-page-left img { height: 32px; width: 32px; object-fit: contain; border-radius: 4px; }
+    .vip-page-left span { font-size: 14px; font-weight: 800; color: #0369a1; }
+
+    /* HỆ THỐNG DÒNG Ô LY 4x4 VECTOR */
+    .oly-line-wrapper {
+      position: relative;
+      width: 720px;
+      margin: 0 auto;
+      height: 40px;
+      cursor: pointer;
+      overflow: visible;
+    }
+    .oly-line-wrapper.selected-line {
+      outline: 1.5px dashed #f59e0b;
+      background: rgba(254, 249, 195, 0.25);
+    }
+
+    .oly-grid-svg {
+      position: absolute;
+      inset: 0;
+      width: 720px;
+      height: 40px;
+      pointer-events: none;
+      display: block;
+    }
+
+    .oly-svg {
+      position: absolute;
+      top: -20px;
+      left: 0;
+      height: 80px;
+      width: 720px;
+      overflow: visible;
+      cursor: ew-resize;
+      user-select: none;
+      z-index: 5;
+    }
+    .oly-svg text {
+      font-family: 'TieuHocChuan', 'HP001', cursive;
+      font-variant-ligatures: common-ligatures contextual;
+      font-feature-settings: "liga" 1, "calt" 1;
+    }
+    .oly-svg text.font-bold-style {
+      font-family: 'TieuHocDam', 'TieuHocChuan', 'HP001', cursive;
+    }
+    .oly-svg text.font-italic-style {
+      transform: skewX(-10deg);
+      transform-origin: 0 59px;
+    }
+
+    /* Watermark góc phải dưới trang A4 */
+    .page-watermark {
+      position: absolute;
+      bottom: 6mm;
+      right: 10mm;
+      font-size: 11px;
+      font-weight: 800;
+      color: #475569;
+      background: #ffffff;
+      padding: 2px 10px;
+      border-radius: 99px;
+      border: 1px solid #cbd5e1;
+      z-index: 20;
+    }
+
+    /* Popup nhắc nâng cấp VIP */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-box {
+      background: white;
+      border-radius: 20px;
+      max-width: 430px;
+      width: 100%;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+      border: 2px solid #facc15;
+    }
+
+    .status-footer {
+      background: #f59e0b;
+      color: white;
+      padding: 5px 18px;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: white; height: auto; overflow: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .top-notice, .app-header, .ribbon-bar, .left-panel, .status-footer, .modal-backdrop { display: none !important; }
+      .main-area { display: block; padding: 0; background: white; }
+      .canvas-scroll { overflow: visible; padding: 0; }
+      .notebook-page { box-shadow: none; margin: 0 auto; width: 210mm; height: 296mm; }
+      .oly-line-wrapper { outline: none !important; background: transparent !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-notice">
+    <span>✨ Nét đứt 1 nét đơn sắc nét • Khổ giấy A4 chuẩn (210 × 297 mm) • Xuất trực tiếp 1 trang PDF có ô ly 4×4</span>
+    <span id="vipNoticeText">Tài khoản Thường: Có watermark góc phải vpedu.io.vn</span>
+  </div>
+
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand-title">
+        <a href="../index.html" class="btn-top btn-home">← Thư viện</a>
+        <span>🌸 Vườn Hoa Chữ Đẹp</span>
+      </div>
+      <div class="header-actions">
+        <button id="btnVip" class="btn-top btn-vip" onclick="toggleVip()">👑 Bật thử VIP</button>
+        <button id="btnDownloadPdf" class="btn-top btn-pdf" onclick="xuLyXuatFile('pdf')">📄 Tải PDF</button>
+        <button class="btn-top btn-print" onclick="xuLyXuatFile('print')">🖨️ In phiếu</button>
+      </div>
+    </div>
+    <div class="ribbon-tabs">
+      <div class="r-tab active">Trang chủ</div>
+      <div class="r-tab" onclick="alert('Mẹo: Bấm Tải PDF để tải thẳng file A4 PDF có sẵn ô ly về máy; kéo ngang dòng chữ để dời vị trí!')">Hướng dẫn nhanh</div>
+    </div>
+  </header>
+
+  <!-- THANH CÔNG CỤ RIBBON -->
+  <div class="ribbon-bar">
+    <!-- Nhóm 1: Chữ & Nối nét -->
+    <div class="ribbon-group">
+      <div class="group-row">
+        <span>Kiểu chữ:</span>
+        <select id="selStyle" onchange="renderPage()">
+          <option value="calligraphy">Nối nét chuẩn (Nét thanh đậm)</option>
+          <option value="normal">Chữ đứng nét đều</option>
+          <option value="italic">Chữ nghiêng tiểu học</option>
+        </select>
+        <span>Cao chữ thường:</span>
+        <select id="selHeight" onchange="renderPage()">
+          <option value="1">1 ô ly (2 ô nhỏ - Cách dòng)</option>
+          <option value="0.5">1/2 ô ly (1 ô nhỏ)</option>
+        </select>
+      </div>
+      <div class="group-row">
+        <span>Màu chữ:</span>
+        <select id="selColor" onchange="renderPage()">
+          <option value="#1e293b">Xám đen</option>
+          <option value="#1d4ed8">Xanh mực tiểu học</option>
+          <option value="#dc2626">Đỏ chữ mẫu</option>
+        </select>
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer; color:#0f766e;">
+          <input type="checkbox" id="chkAutoConnect" checked onchange="toggleConnectMode()"> Nối nét tự động
+        </label>
+        <span>Độ khít nét:</span>
+        <input type="number" id="numSpacing" value="-0.5" step="0.2" min="-2" max="10" style="width:52px;" onchange="renderPage()">
+      </div>
+      <div class="group-label">Chữ & Nối nét</div>
+    </div>
+
+    <!-- Nhóm 2: Nét chữ tập tô -->
+    <div class="ribbon-group">
+      <div class="group-row">
+        <span>Cách thể hiện:</span>
+        <select id="selTraceStyle" onchange="renderPage()">
+          <option value="dashed">Nét đứt 1 nét đơn</option>
+          <option value="faint">Nét mờ liền</option>
+        </select>
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="chkDot" checked onchange="renderPage()"> Chấm đỏ chỉ chỗ đặt bút
+        </label>
+      </div>
+      <div class="group-row">
+        <span>Độ đậm nét đứt:</span>
+        <input type="range" id="rngOpacity" min="35" max="95" value="70" oninput="updateOpacityLabel()">
+        <span id="lblOpacity">70%</span>
+      </div>
+      <div class="group-label">Nét chữ tập tô</div>
+    </div>
+
+    <!-- Nhóm 3: Bài tập -->
+    <div class="ribbon-group">
+      <div class="group-row">
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="chkFirstSolid" checked onchange="renderPage()"> Chữ mẫu đầu dòng rõ nét
+        </label>
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="chkRepeatFull" onchange="renderPage()"> Lặp lại cho đầy dòng
+        </label>
+      </div>
+      <div class="group-row">
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="chkRepeatBlock" checked onchange="renderPage()"> Chữ mờ hiện sau cả bài
+        </label>
+        <span>Dòng mỗi mẫu:</span>
+        <input type="number" id="numRowsPerSample" value="2" min="1" max="5" style="width:46px;" onchange="renderPage()">
+      </div>
+      <div class="group-label">Bài tập</div>
+    </div>
+  </div>
+
+  <!-- KHU VỰC CHÍNH -->
+  <div class="main-area">
+    <div class="left-panel">
+      <div class="left-title">✏️ Nội dung luyện viết</div>
+      <div class="quick-pills">
+        <span class="pill" onclick="setSample('abc')">abc</span>
+        <span class="pill" onclick="setSample('ABC')">ABC</span>
+        <span class="pill" onclick="setSample('0-9')">0–9</span>
+        <span class="pill" onclick="setSample('cau')">Câu mẫu</span>
+      </div>
+
+      <textarea id="txtContent" oninput="renderPage()">Chậu cúc
+Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
+
+      <p style="font-size:11px; color:#64748b; line-height:1.4;">
+        💡 Khổ giấy chuẩn <b>A4 (210 × 297 mm)</b>. Bấm <b>Tải PDF</b> để tải thẳng file A4 có sẵn lưới ô ly về máy.
+      </p>
+
+      <!-- Khung Thương hiệu Giáo viên -->
+      <div class="brand-card">
+        <div class="brand-card-head">
+          <span>🏫 Thương hiệu cá nhân</span>
+          <span class="vip-pill">👑 Xuất file yêu cầu VIP</span>
+        </div>
+        <input type="text" id="inpTeacher" placeholder="Nhập tên giáo viên / trung tâm..." style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; margin-bottom:6px;" oninput="updateBrandHeader()">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <input type="file" id="inpLogoFile" accept="image/*" style="font-size:11px; width:100%;" onchange="loadLogoFile(event)">
+          <button id="btnClearLogo" onclick="xoaLogo()" style="display:none; background:#fee2e2; color:#b91c1c; border:none; padding:3px 7px; border-radius:5px; font-size:11px; font-weight:700; cursor:pointer;">Xóa</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trang giấy A4 ô ly 4x4 -->
+    <div class="canvas-scroll">
+      <div class="notebook-page" id="notebookPage">
+        <div class="vip-page-header" id="vipPageHeader">
+          <div class="vip-page-left">
+            <img id="vipLogoImg" src="" alt="Logo" style="display:none;">
+            <span id="vipTeacherLabel"></span>
+          </div>
+          <span style="font-size:11px; color:#64748b; font-weight:700;">Phiếu luyện chữ đẹp</span>
+        </div>
+
+        <div id="linesContainer"></div>
+
+        <div class="page-watermark" id="pageWatermark">vpedu.io.vn</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal nhắc nâng cấp VIP -->
+  <div class="modal-backdrop" id="vipPrintModal" onclick="if(event.target===this) this.style.display='none'">
+    <div class="modal-box">
+      <div style="font-size:38px; margin-bottom:6px;">👑</div>
+      <h3 style="color:#b45309; font-size:18px; margin-bottom:8px;">Tính năng VIP đang được sử dụng</h3>
+      <p style="font-size:13px; color:#475569; line-height:1.5; margin-bottom:14px;">
+        Phiếu luyện viết của thầy/cô đang sử dụng tính năng cá nhân hóa VIP:<br>
+        <strong id="usedVipFeaturesText" style="color:#0f766e;">• Thêm Logo & Tên giáo viên</strong><br>
+        Vui lòng <b>nạp VIP</b> để xuất file giữ nguyên thương hiệu cá nhân và gỡ bỏ watermark <b>vpedu.io.vn</b>!
+      </p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button onclick="kichHoatVipVaXuat()" style="background:linear-gradient(135deg, #facc15, #f59e0b); color:#451a03; border:none; padding:11px; border-radius:10px; font-weight:800; font-size:14px; cursor:pointer;">
+          👑 Nâng cấp VIP ngay (Dùng thử VIP & Xuất file)
+        </button>
+        <button onclick="xuatBanThuongKhongThuongHieu()" style="background:#f1f5f9; color:#475569; border:none; padding:9px; border-radius:10px; font-weight:700; font-size:12px; cursor:pointer;">
+          Bỏ Logo & Tên giáo viên để xuất bản Thường miễn phí
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="status-footer">
+    <span>📄 Trang 1 / 1 • Khổ giấy A4 chuẩn (210 × 297 mm) • Ô ly 4×4 tiểu học</span>
+    <span>Đã cập nhật • Nét đứt 1 nét đơn</span>
+  </footer>
+
+  <!-- SVG ẩn định nghĩa mặt nạ 1 NÉT ĐỨT ĐƠN (cắt ruột chữ thành 1 hàng chấm duy nhất, không tạo 2 viền song song) -->
+  <svg width="0" height="0" style="position:absolute;">
+    <defs>
+      <pattern id="singleLineDashPattern" width="3.6" height="3.6" patternUnits="userSpaceOnUse">
+        <rect x="0" y="0" width="1.9" height="1.9" fill="white" shape-rendering="crispEdges" />
+      </pattern>
+      <mask id="singleLineDashMask">
+        <rect x="-100" y="-100" width="1000" height="300" fill="url(#singleLineDashPattern)" />
+      </mask>
+    </defs>
+  </svg>
+  <canvas id="measureCanvas" style="display:none;"></canvas>
+
+  <script>
+    let isVip = false;
+    let logoBase64 = "";
+    let selectedLineIndex = -1;
+    let lineOffsets = {};
+    let pendingAction = 'pdf';
+
+    // Lưới ô ly 4x4 cho giao diện xem trước
+    const GRID_SVG_INNER = (() => {
+      let lines = '';
+      for (let x = 0; x <= 720; x += 10) {
+        const isMajor = (x % 40 === 0);
+        const color = isMajor ? '#3b82f6' : '#93c5fd';
+        const width = isMajor ? '1.1' : '0.65';
+        lines += `<line x1="${x}" y1="0" x2="${x}" y2="40" stroke="${color}" stroke-width="${width}" />`;
+      }
+      lines += `<line x1="0" y1="0.4" x2="720" y2="0.4" stroke="#93c5fd" stroke-width="0.65" />`;
+      lines += `<line x1="0" y1="10" x2="720" y2="10" stroke="#93c5fd" stroke-width="0.65" />`;
+      lines += `<line x1="0" y1="20" x2="720" y2="20" stroke="#93c5fd" stroke-width="0.65" />`;
+      lines += `<line x1="0" y1="30" x2="720" y2="30" stroke="#93c5fd" stroke-width="0.65" />`;
+      lines += `<line x1="0" y1="39.2" x2="720" y2="39.2" stroke="#1d4ed8" stroke-width="1.6" />`;
+      return lines;
+    })();
+
+    // Tạo pattern cắt nét đứt 1 nét đơn cho Canvas 2D khi xuất file PDF
+    function taoPatternCatNetDut(scale) {
+      const pCanvas = document.createElement('canvas');
+      const size = 4 * scale;
+      pCanvas.width = size;
+      pCanvas.height = size;
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.fillStyle = '#000000';
+      pCtx.fillRect(0, 0, size * 0.55, size * 0.55);
+      return pCanvas;
+    }
+
+    function toggleVip() {
+      isVip = !isVip;
+      const btn = document.getElementById('btnVip');
+      const wm = document.getElementById('pageWatermark');
+      const notice = document.getElementById('vipNoticeText');
+
+      if (isVip) {
+        btn.innerText = "👑 Đã bật VIP";
+        btn.classList.add('active');
+        wm.style.display = 'none';
+        notice.innerText = "Tài khoản VIP: Đã gỡ watermark & mở khóa xuất thương hiệu giáo viên";
+      } else {
+        btn.innerText = "👑 Bật thử VIP";
+        btn.classList.remove('active');
+        wm.style.display = 'block';
+        notice.innerText = "Tài khoản Thường: Có watermark góc phải vpedu.io.vn";
+      }
+    }
+
+    function loadLogoFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        logoBase64 = ev.target.result;
+        document.getElementById('btnClearLogo').style.display = 'inline-block';
+        updateBrandHeader();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function xoaLogo() {
+      logoBase64 = "";
+      document.getElementById('inpLogoFile').value = "";
+      document.getElementById('btnClearLogo').style.display = 'none';
+      updateBrandHeader();
+    }
+
+    function updateBrandHeader() {
+      const name = document.getElementById('inpTeacher').value.trim();
+      const header = document.getElementById('vipPageHeader');
+      const img = document.getElementById('vipLogoImg');
+      const lbl = document.getElementById('vipTeacherLabel');
+
+      if (name || logoBase64) {
+        header.style.display = 'flex';
+        lbl.innerText = name || "Trung tâm Luyện chữ đẹp";
+        if (logoBase64) {
+          img.src = logoBase64;
+          img.style.display = 'block';
+        } else {
+          img.style.display = 'none';
+        }
+      } else {
+        header.style.display = 'none';
+      }
+    }
+
+    function xuLyXuatFile(actionType) {
+      pendingAction = actionType;
+      const hasTeacherName = document.getElementById('inpTeacher').value.trim() !== "";
+      const hasLogo = logoBase64 !== "";
+
+      if (!isVip && (hasTeacherName || hasLogo)) {
+        const list = [];
+        if (hasLogo) list.push("Thêm Logo cá nhân/trung tâm");
+        if (hasTeacherName) list.push("Thêm Tên giáo viên lên đầu phiếu");
+        document.getElementById('usedVipFeaturesText').innerHTML = list.map(t => `• ${t}`).join('<br>');
+        document.getElementById('vipPrintModal').style.display = 'flex';
+        return;
+      }
+
+      thucHienXuat(actionType);
+    }
+
+    function kichHoatVipVaXuat() {
+      document.getElementById('vipPrintModal').style.display = 'none';
+      if (!isVip) toggleVip();
+      setTimeout(() => thucHienXuat(pendingAction), 200);
+    }
+
+    function xuatBanThuongKhongThuongHieu() {
+      document.getElementById('vipPrintModal').style.display = 'none';
+      document.getElementById('inpTeacher').value = "";
+      xoaLogo();
+      setTimeout(() => thucHienXuat(pendingAction), 200);
+    }
+
+    // Xuất file PDF chuẩn A4 với NÉT ĐỨT 1 NÉT ĐƠN (không bị 2 nét viền song song)
+    async function thucHienXuat(actionType) {
+      selectedLineIndex = -1;
+      renderPage();
+
+      if (actionType === 'print') {
+        window.print();
+        return;
+      }
+
+      const btnPdf = document.getElementById('btnDownloadPdf');
+      const oldText = btnPdf.innerText;
+      btnPdf.innerText = "⏳ Đang tạo PDF A4...";
+      btnPdf.disabled = true;
+
+      try {
+        await document.fonts.ready;
+
+        const scale = 2;
+        const pageW = 794;
+        const pageH = 1123;
+        const canvas = document.createElement('canvas');
+        canvas.width = pageW * scale;
+        canvas.height = pageH * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        // Lớp phụ để xử lý chữ nét đứt 1 nét đơn (fillText + destination-in)
+        const traceCanvas = document.createElement('canvas');
+        traceCanvas.width = pageW * scale;
+        traceCanvas.height = pageH * scale;
+        const tCtx = traceCanvas.getContext('2d');
+        tCtx.scale(scale, scale);
+
+        // 1. Nền giấy trắng
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, pageW, pageH);
+
+        const startX = (pageW - 720) / 2;
+        let currentY = 42;
+
+        // 2. Vẽ Header thương hiệu VIP (nếu có)
+        const teacherName = document.getElementById('inpTeacher').value.trim();
+        if (isVip && (teacherName || logoBase64)) {
+          if (logoBase64) {
+            const img = new Image();
+            img.src = logoBase64;
+            await new Promise(r => { img.onload = r; img.onerror = r; });
+            ctx.drawImage(img, startX, currentY - 6, 32, 32);
+          }
+          ctx.fillStyle = '#0369a1';
+          ctx.font = 'bold 14px Nunito, sans-serif';
+          ctx.fillText(teacherName || 'Trung tâm Luyện chữ đẹp', startX + (logoBase64 ? 42 : 0), currentY + 14);
+
+          ctx.fillStyle = '#64748b';
+          ctx.font = 'bold 11px Nunito, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText('Phiếu luyện chữ đẹp', startX + 720, currentY + 14);
+          ctx.textAlign = 'left';
+
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(startX, currentY + 32);
+          ctx.lineTo(startX + 720, currentY + 32);
+          ctx.stroke();
+
+          currentY += 44;
+        }
+
+        // 3. Lấy thiết lập hiện tại
+        const rawLines = document.getElementById('txtContent').value.split('\n');
+        const styleType = document.getElementById('selStyle').value;
+        const heightOly = document.getElementById('selHeight').value;
+        const textColor = document.getElementById('selColor').value;
+        const spacing = parseFloat(document.getElementById('numSpacing').value) || 0;
+        const traceStyle = document.getElementById('selTraceStyle').value;
+        const traceOpacity = (parseInt(document.getElementById('rngOpacity').value) || 70) / 100;
+        const showDot = document.getElementById('chkDot').checked;
+        const firstSolid = document.getElementById('chkFirstSolid').checked;
+        const repeatFull = document.getElementById('chkRepeatFull').checked;
+        const repeatBlock = document.getElementById('chkRepeatBlock').checked;
+        const rowsPerSample = parseInt(document.getElementById('numRowsPerSample').value) || 1;
+
+        const isLarge = (heightOly === '1');
+        const fontSize = isLarge ? 48 : 24;
+        const unitPx = isLarge ? 20 : 10;
+        const wrappedLines = wrapTextToPaperWidth(rawLines, fontSize, spacing);
+
+        let rawDisplayList = [];
+        if (repeatBlock) {
+          if (firstSolid) wrappedLines.forEach(txt => rawDisplayList.push({ text: txt, isTrace: false }));
+          const repeatCount = firstSolid ? Math.max(1, rowsPerSample - 1) : rowsPerSample;
+          for (let r = 0; r < repeatCount; r++) {
+            wrappedLines.forEach(txt => rawDisplayList.push({ text: txt, isTrace: true }));
+          }
+        } else {
+          wrappedLines.forEach(txt => {
+            for (let r = 0; r < rowsPerSample; r++) {
+              rawDisplayList.push({ text: txt, isTrace: firstSolid ? (r > 0) : true });
+            }
+          });
+        }
+
+        let finalDisplayList = [];
+        if (isLarge) {
+          finalDisplayList.push({ text: '', isTrace: false });
+          rawDisplayList.forEach(item => {
+            finalDisplayList.push(item);
+            if (item.text !== '') finalDisplayList.push({ text: '', isTrace: false });
+          });
+        } else {
+          finalDisplayList = rawDisplayList;
+        }
+        while (finalDisplayList.length < 24) finalDisplayList.push({ text: '', isTrace: false });
+        finalDisplayList = finalDisplayList.slice(0, 24);
+
+        // 4. Vẽ 24 dòng ô ly 4x4 & chữ
+        finalDisplayList.forEach((item, idx) => {
+          const rowTop = currentY + idx * 40;
+
+          // Vẽ lưới dọc
+          for (let x = 0; x <= 720; x += 10) {
+            const isMajor = (x % 40 === 0);
+            ctx.strokeStyle = isMajor ? '#3b82f6' : '#93c5fd';
+            ctx.lineWidth = isMajor ? 1.1 : 0.65;
+            ctx.beginPath();
+            ctx.moveTo(startX + x, rowTop);
+            ctx.lineTo(startX + x, rowTop + 40);
+            ctx.stroke();
+          }
+          // Vẽ lưới ngang + đường đáy đậm
+          [0.4, 10, 20, 30].forEach(dy => {
+            ctx.strokeStyle = '#93c5fd';
+            ctx.lineWidth = 0.65;
+            ctx.beginPath();
+            ctx.moveTo(startX, rowTop + dy);
+            ctx.lineTo(startX + 720, rowTop + dy);
+            ctx.stroke();
+          });
+          ctx.strokeStyle = '#1d4ed8';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(startX, rowTop + 39.2);
+          ctx.lineTo(startX + 720, rowTop + 39.2);
+          ctx.stroke();
+
+          let displayText = item.text;
+          if (displayText) {
+            if (repeatFull) {
+              let repeated = displayText;
+              while (getTextPixelWidth(repeated + '    ' + displayText, fontSize, spacing) <= 690) {
+                repeated += '    ' + displayText;
+              }
+              displayText = repeated;
+            }
+
+            const leftOffset = lineOffsets[idx] || 4;
+            const baselineY = rowTop + 39;
+
+            if (item.isTrace) {
+              // Vẽ chữ tô lên lớp traceCanvas (dùng fillText để giữ lõi 1 nét đơn)
+              tCtx.save();
+              tCtx.font = `${fontSize}px "TieuHocChuan", "HP001", cursive`;
+              if ('letterSpacing' in tCtx) tCtx.letterSpacing = `${spacing}px`;
+
+              if (styleType === 'italic') {
+                tCtx.translate(startX + leftOffset, baselineY);
+                tCtx.transform(1, 0, -0.17, 1, 0, 0);
+                tCtx.translate(-(startX + leftOffset), -baselineY);
+              }
+
+              tCtx.globalAlpha = traceStyle === 'dashed' ? traceOpacity : traceOpacity * 0.65;
+              tCtx.fillStyle = textColor;
+              tCtx.fillText(displayText, startX + leftOffset, baselineY);
+              tCtx.restore();
+            } else {
+              // Vẽ chữ mẫu rõ nét trực tiếp lên Canvas chính
+              ctx.save();
+              const fontFamily = (styleType === 'calligraphy')
+                ? '"TieuHocDam", "TieuHocChuan", "HP001", cursive'
+                : '"TieuHocChuan", "HP001", cursive';
+              ctx.font = `${fontSize}px ${fontFamily}`;
+              if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
+
+              if (styleType === 'italic') {
+                ctx.translate(startX + leftOffset, baselineY);
+                ctx.transform(1, 0, -0.17, 1, 0, 0);
+                ctx.translate(-(startX + leftOffset), -baselineY);
+              }
+
+              ctx.globalAlpha = 1;
+              ctx.fillStyle = textColor;
+              ctx.fillText(displayText, startX + leftOffset, baselineY);
+              ctx.restore();
+            }
+
+            // Chấm đỏ chỉ chỗ đặt bút
+            if (showDot) {
+              const dotPos = tinhToaDoDatBut(displayText.trim()[0], startX + leftOffset, baselineY, unitPx);
+              ctx.fillStyle = '#ef4444';
+              ctx.beginPath();
+              ctx.arc(dotPos.x, dotPos.y, isLarge ? 2.2 : 1.7, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        });
+
+        // Áp mặt nạ cắt nét đứt 1 nét đơn lên lớp chữ tô rồi gộp vào trang chính
+        if (traceStyle === 'dashed') {
+          tCtx.save();
+          tCtx.setTransform(1, 0, 0, 1, 0, 0);
+          tCtx.globalCompositeOperation = 'destination-in';
+          const dashPattern = tCtx.createPattern(taoPatternCatNetDut(scale), 'repeat');
+          tCtx.fillStyle = dashPattern;
+          tCtx.fillRect(0, 0, traceCanvas.width, traceCanvas.height);
+          tCtx.restore();
+        }
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(traceCanvas, 0, 0);
+        ctx.restore();
+
+        // 5. Vẽ Watermark góc phải dưới (nếu chưa VIP)
+        if (!isVip) {
+          ctx.fillStyle = '#475569';
+          ctx.font = 'bold 11px Nunito, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText('vpedu.io.vn', startX + 720, pageH - 22);
+          ctx.textAlign = 'left';
+        }
+
+        // 6. Xuất file PDF A4 1 trang duy nhất
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const imgData = canvas.toDataURL('image/png');
+        pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
+        pdf.save('Phieu-Luyen-Chu-A4-VPEDU.pdf');
+      } catch (err) {
+        console.error(err);
+        window.print();
+      } finally {
+        btnPdf.innerText = oldText;
+        btnPdf.disabled = false;
+      }
+    }
+
+    function setSample(type) {
+      const box = document.getElementById('txtContent');
+      if (type === 'abc') box.value = "a   ă   â   b   c   d   đ\ne   ê   g   h   i   k   l";
+      if (type === 'ABC') box.value = "A   Ă   Â   B   C   D   Đ\nE   Ê   G   H   I   K   L";
+      if (type === '0-9') box.value = "0   1   2   3   4   5   6   7   8   9";
+      if (type === 'cau') box.value = "Chậu cúc\nSáng nay, bé Linh thấy chậu cúc đã nở.";
+      lineOffsets = {};
+      renderPage();
+    }
+
+    function toggleConnectMode() {
+      const isConnect = document.getElementById('chkAutoConnect').checked;
+      document.getElementById('numSpacing').value = isConnect ? -0.5 : 4;
+      renderPage();
+    }
+
+    function updateOpacityLabel() {
+      const val = document.getElementById('rngOpacity').value;
+      document.getElementById('lblOpacity').innerText = val + '%';
+      renderPage();
+    }
+
+    function getTextPixelWidth(text, fontSize, spacing) {
+      const canvas = document.getElementById('measureCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.font = `${fontSize}px "TieuHocChuan", "HP001", cursive`;
+      const baseWidth = ctx.measureText(text).width;
+      return baseWidth + (text.length * spacing);
+    }
+
+    function wrapTextToPaperWidth(rawLines, fontSize, spacing) {
+      const maxWidthPx = 695;
+      const result = [];
+
+      rawLines.forEach(line => {
+        if (line.trim() === '') {
+          result.push('');
+          return;
+        }
+        const words = line.split(' ');
+        let current = '';
+
+        words.forEach(w => {
+          const candidate = (current + ' ' + w).trim();
+          if (getTextPixelWidth(candidate, fontSize, spacing) <= maxWidthPx) {
+            current = candidate;
+          } else {
+            if (current) result.push(current);
+            current = w;
+          }
+        });
+        if (current) result.push(current);
+      });
+      return result;
+    }
+
+    function tinhToaDoDatBut(firstChar, baseX, baselineY, unitPx) {
+      if (!firstChar) return { x: baseX, y: baselineY - unitPx };
+      const ch = firstChar.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const isUpper = (firstChar === firstChar.toUpperCase() && firstChar !== firstChar.toLowerCase());
+
+      if (isUpper) {
+        if ('CSG'.includes(ch)) {
+          return { x: baseX + unitPx * 0.72, y: baselineY - unitPx * 2.15 };
+        }
+        if ('L'.includes(ch)) {
+          return { x: baseX + unitPx * 0.65, y: baselineY - unitPx * 2.15 };
+        }
+        if ('ABMNPQRTUVXYĐ'.includes(ch)) {
+          return { x: baseX + unitPx * 0.12, y: baselineY - unitPx * 0.5 };
+        }
+        return { x: baseX + unitPx * 0.2, y: baselineY - unitPx * 2.15 };
+      } else {
+        if ('acodegq'.includes(ch.toLowerCase())) {
+          return { x: baseX + unitPx * 0.62, y: baselineY - unitPx * 0.75 };
+        }
+        return { x: baseX + unitPx * 0.1, y: baselineY - unitPx * 0.5 };
+      }
+    }
+
+    function renderPage() {
+      const rawLines = document.getElementById('txtContent').value.split('\n');
+      const styleType = document.getElementById('selStyle').value;
+      const heightOly = document.getElementById('selHeight').value;
+      const textColor = document.getElementById('selColor').value;
+      const spacing = parseFloat(document.getElementById('numSpacing').value) || 0;
+      const traceStyle = document.getElementById('selTraceStyle').value;
+      const traceOpacity = (parseInt(document.getElementById('rngOpacity').value) || 70) / 100;
+      const showDot = document.getElementById('chkDot').checked;
+      const firstSolid = document.getElementById('chkFirstSolid').checked;
+      const repeatFull = document.getElementById('chkRepeatFull').checked;
+      const repeatBlock = document.getElementById('chkRepeatBlock').checked;
+      const rowsPerSample = parseInt(document.getElementById('numRowsPerSample').value) || 1;
+
+      const isLarge = (heightOly === '1');
+      const fontSize = isLarge ? 48 : 24;
+      const unitPx = isLarge ? 20 : 10;
+      const baselineY = 59;
+
+      const wrappedLines = wrapTextToPaperWidth(rawLines, fontSize, spacing);
+      const container = document.getElementById('linesContainer');
+      container.innerHTML = '';
+
+      let rawDisplayList = [];
+
+      if (repeatBlock) {
+        if (firstSolid) {
+          wrappedLines.forEach(txt => rawDisplayList.push({ text: txt, isTrace: false }));
+        }
+        const repeatCount = firstSolid ? Math.max(1, rowsPerSample - 1) : rowsPerSample;
+        for (let r = 0; r < repeatCount; r++) {
+          wrappedLines.forEach(txt => rawDisplayList.push({ text: txt, isTrace: true }));
+        }
+      } else {
+        wrappedLines.forEach(txt => {
+          for (let r = 0; r < rowsPerSample; r++) {
+            const isTrace = firstSolid ? (r > 0) : true;
+            rawDisplayList.push({ text: txt, isTrace });
+          }
+        });
+      }
+
+      let finalDisplayList = [];
+      if (isLarge) {
+        finalDisplayList.push({ text: '', isTrace: false });
+        rawDisplayList.forEach(item => {
+          finalDisplayList.push(item);
+          if (item.text !== '') {
+            finalDisplayList.push({ text: '', isTrace: false });
+          }
+        });
+      } else {
+        finalDisplayList = rawDisplayList;
+      }
+
+      while (finalDisplayList.length < 24) {
+        finalDisplayList.push({ text: '', isTrace: false });
+      }
+      finalDisplayList = finalDisplayList.slice(0, 24);
+
+      finalDisplayList.forEach((item, idx) => {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'oly-line-wrapper' + (idx === selectedLineIndex ? ' selected-line' : '');
+        rowDiv.tabIndex = 0;
+
+        let displayText = item.text;
+        if (displayText && repeatFull) {
+          let repeated = displayText;
+          while (getTextPixelWidth(repeated + '    ' + displayText, fontSize, spacing) <= 690) {
+            repeated += '    ' + displayText;
+          }
+          displayText = repeated;
+        }
+
+        const leftOffset = lineOffsets[idx] || 4;
+        
+        let svgContent = `
+          <svg class="oly-grid-svg" viewBox="0 0 720 40">
+            ${GRID_SVG_INNER}
+          </svg>
+        `;
+
+        if (displayText) {
+          const isTrace = item.isTrace;
+          let fontClass = '';
+          if (!isTrace) {
+            fontClass = styleType === 'calligraphy' ? 'font-bold-style' : (styleType === 'italic' ? 'font-italic-style' : '');
+          } else if (styleType === 'italic') {
+            fontClass = 'font-italic-style';
+          }
+          
+          // Dùng fill + mặt nạ singleLineDashMask để tạo 1 NÉT ĐỨT ĐƠN (không bị 2 nét viền song song)
+          let maskAttr = '';
+          let opacityAttr = '1';
+
+          if (isTrace) {
+            if (traceStyle === 'dashed') {
+              maskAttr = 'mask="url(#singleLineDashMask)"';
+              opacityAttr = traceOpacity;
+            } else {
+              opacityAttr = traceOpacity * 0.65;
+            }
+          }
+
+          const dotPos = tinhToaDoDatBut(displayText.trim()[0], leftOffset, baselineY, unitPx);
+          const dotRadius = isLarge ? 2.2 : 1.7;
+          const dotSvg = showDot ? `<circle cx="${dotPos.x}" cy="${dotPos.y}" r="${dotRadius}" fill="#ef4444" />` : '';
+
+          svgContent += `
+            <svg class="oly-svg" viewBox="0 0 720 80">
+              <text x="${leftOffset}" y="${baselineY}"
+                    class="${fontClass}"
+                    font-size="${fontSize}"
+                    letter-spacing="${spacing}"
+                    fill="${textColor}"
+                    ${maskAttr}
+                    opacity="${opacityAttr}">${displayText}</text>
+              ${dotSvg}
+            </svg>
+          `;
+        }
+
+        rowDiv.innerHTML = svgContent;
+
+        rowDiv.addEventListener('click', () => {
+          selectedLineIndex = idx;
+          renderPage();
+        });
+
+        rowDiv.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const lines = document.getElementById('txtContent').value.split('\n');
+            lines.push('');
+            document.getElementById('txtContent').value = lines.join('\n');
+            renderPage();
+          } else if (e.key === 'Delete') {
+            e.preventDefault();
+            const lines = document.getElementById('txtContent').value.split('\n');
+            if (lines.length > 1) {
+              lines.pop();
+              document.getElementById('txtContent').value = lines.join('\n');
+              renderPage();
+            }
+          }
+        });
+
+        const svgEl = rowDiv.querySelector('.oly-svg');
+        if (svgEl) {
+          let dragging = false, startX = 0, origLeft = 0;
+          svgEl.addEventListener('mousedown', (e) => {
+            dragging = true;
+            startX = e.clientX;
+            origLeft = lineOffsets[idx] || 4;
+            e.stopPropagation();
+          });
+          window.addEventListener('mousemove', (e) => {
+            if (!dragging) return;
+            const dx = e.clientX - startX;
+            const snappedLeft = Math.max(0, Math.min(600, Math.round((origLeft + dx) / 10) * 10));
+            lineOffsets[idx] = snappedLeft;
+            const textNode = svgEl.querySelector('text');
+            const dotNode = svgEl.querySelector('circle');
+            if (textNode) textNode.setAttribute('x', snappedLeft);
+            if (dotNode) {
+              const newDot = tinhToaDoDatBut(displayText.trim()[0], snappedLeft, baselineY, unitPx);
+              dotNode.setAttribute('cx', newDot.x);
+            }
+          });
+          window.addEventListener('mouseup', () => {
+            dragging = false;
+          });
+        }
+
+        container.appendChild(rowDiv);
+      });
+    }
+
+    renderPage();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trứng Vàng - Gọi Trả Bài Cũ | VPEDU.IO.VN</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Nunito', sans-serif; }
+    body {
+      background: #fdfbf7;
+      color: #1e293b;
+      padding: 16px;
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Thanh điều hướng trên cùng */
+    .top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn-back {
+      text-decoration: none;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #cbd5e1;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .btn-list-modal {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 99px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-mini {
+      padding: 5px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 99px;
+      background: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-mini:hover { background: #f8fafc; }
+
+    /* KHUNG SÂN VƯỜN TRÒ CHƠI */
+    .farm-stage {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 3px solid #d97706;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+      background: #87ceeb;
+      user-select: none;
+    }
+    .farm-stage:fullscreen,
+    .farm-stage:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+    }
+
+    /* Ảnh nền tự thiết kế (assets/trung-vang-bg.jpg) & Nền dự phòng SVG */
+    .custom-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+    .farm-bg-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Đồng hồ đếm ngược góc trái */
+    .timer-badge {
+      position: absolute;
+      left: 18px;
+      top: 16px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 3px solid #334155;
+      border-radius: 16px;
+      padding: 6px 16px;
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.22);
+      z-index: 20;
+    }
+    .timer-badge .sec-num {
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .timer-badge .sec-txt {
+      font-size: 13px;
+      font-weight: 800;
+      color: #475569;
+    }
+
+    /* Nút nổi Toàn màn hình */
+    .fs-controls {
+      display: none;
+      position: absolute;
+      right: 18px;
+      top: 16px;
+      gap: 8px;
+      z-index: 30;
+    }
+    .farm-stage:fullscreen .fs-controls,
+    .farm-stage:-webkit-full-screen .fs-controls {
+      display: flex;
+    }
+    .btn-fs-action {
+      border: 2px solid #ffffff;
+      padding: 7px 16px;
+      border-radius: 99px;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+    }
+    .btn-fs-start { background: #16a34a; color: #ffffff; }
+    .btn-fs-start:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-fs-exit { background: #334155; color: #ffffff; }
+
+    /* Lớp chứa học sinh & Gà mẹ */
+    .actors-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+    }
+
+    /* Nhân vật học sinh chạy từ ngoài vào quanh tổ gà mẹ */
+    .student-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: left 0.85s cubic-bezier(0.22, 1, 0.36, 1), top 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .student-sprite-wrap {
+      width: 46px;
+      height: 58px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      filter: drop-shadow(0 4px 3px rgba(0,0,0,0.28));
+      transition: transform 0.2s;
+    }
+    .student-sprite-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    /* Hiệu ứng nhún chân khi các bạn chạy từ ngoài sân vào */
+    .student-node.entering .student-sprite-wrap {
+      animation: runStep 0.22s infinite alternate;
+    }
+    @keyframes runStep {
+      from { transform: translateY(0) rotate(-5deg); }
+      to { transform: translateY(-7px) rotate(5deg); }
+    }
+
+    .student-node.highlight .student-sprite-wrap {
+      transform: scale(1.25) translateY(-6px);
+      filter: drop-shadow(0 0 12px #facc15);
+    }
+    .student-node.winner .student-sprite-wrap {
+      animation: jumpHappy 0.42s infinite alternate;
+    }
+    @keyframes jumpHappy {
+      from { transform: scale(1.25) translateY(0); }
+      to { transform: scale(1.32) translateY(-12px); }
+    }
+
+    .student-tag {
+      margin-top: 2px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #cbd5e1;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 1px 8px;
+      border-radius: 99px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.24);
+      white-space: nowrap;
+      max-width: 115px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .student-node.highlight .student-tag {
+      background: #fef08a;
+      border-color: #eab308;
+      color: #854d0e;
+    }
+
+    /* Gà mẹ & bong bóng thoại */
+    .mother-hen {
+      position: absolute;
+      left: 20%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 14;
+      transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1), top 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .hen-speech {
+      background: #ffffff;
+      color: #0f172a;
+      border: 2.5px solid #334155;
+      border-radius: 99px;
+      padding: 6px 16px;
+      font-size: 14px;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+      margin-bottom: 4px;
+      position: relative;
+    }
+    .hen-speech::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 8px 7px 0;
+      border-style: solid;
+      border-color: #334155 transparent transparent;
+    }
+    .hen-sprite-box {
+      width: 82px;
+      height: 82px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      filter: drop-shadow(0 5px 5px rgba(0,0,0,0.32));
+    }
+    .hen-sprite-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .mother-hen.walking .hen-sprite-box {
+      animation: henWaddle 0.18s infinite alternate;
+    }
+    @keyframes henWaddle {
+      from { transform: rotate(-7deg) translateY(0); }
+      to { transform: rotate(7deg) translateY(-5px); }
+    }
+
+    /* Quả trứng vàng bay tới học sinh được chọn */
+    .golden-egg-drop {
+      width: 32px;
+      height: 36px;
+      position: absolute;
+      top: -20px;
+      right: -12px;
+      animation: eggBounce 0.45s infinite alternate;
+      filter: drop-shadow(0 2px 8px rgba(234, 179, 8, 0.9));
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .golden-egg-drop img { width: 100%; height: 100%; object-fit: contain; }
+    @keyframes eggBounce {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-7px) scale(1.15); }
+    }
+
+    /* Bảng thông báo kết quả giữa sân */
+    .result-banner-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      justify-content: center;
+      align-items: center;
+      z-index: 25;
+      background: rgba(15, 23, 42, 0.28);
+      pointer-events: auto;
+    }
+    .result-card-gold {
+      background: #fffbeb;
+      border: 4px solid #f59e0b;
+      border-radius: 22px;
+      padding: 22px 34px;
+      text-align: center;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.35);
+      max-width: 460px;
+      width: 90%;
+      animation: popCard 0.28s ease-out;
+    }
+    @keyframes popCard {
+      from { transform: scale(0.82); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .result-sub-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: #b45309;
+      margin-bottom: 6px;
+    }
+    .result-main-names {
+      font-size: 36px;
+      font-weight: 900;
+      color: #b91c1c;
+      line-height: 1.25;
+      margin-bottom: 14px;
+    }
+    .btn-continue-turn {
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      padding: 9px 24px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* Pháo giấy chúc mừng */
+    .confetti-piece {
+      position: absolute;
+      width: 9px;
+      height: 14px;
+      top: -20px;
+      z-index: 22;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      to {
+        transform: translateY(560px) rotate(720deg);
+        opacity: 0.85;
+      }
+    }
+
+    /* Bảng điều khiển phía dưới */
+    .control-panel {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-top: 14px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+    .panel-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .remain-text {
+      font-size: 14px;
+      font-weight: 800;
+      color: #475569;
+      text-transform: uppercase;
+    }
+    .btn-start {
+      background: #e15b49;
+      color: #ffffff;
+      border: none;
+      padding: 11px 32px;
+      border-radius: 99px;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(225, 91, 73, 0.35);
+      transition: 0.15s;
+    }
+    .btn-start:hover { background: #c84635; transform: translateY(-1px); }
+    .btn-start:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .options-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #334155;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .options-row label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .options-row select {
+      padding: 5px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 99px;
+      background: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Hộp chọn nhiều học sinh cùng lúc */
+    .multi-rig-wrap {
+      position: relative;
+      display: inline-block;
+    }
+    .btn-rig-trigger {
+      background: #fefce8;
+      border: 1.5px dashed #eab308;
+      color: #854d0e;
+      padding: 5px 14px;
+      border-radius: 99px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-rig-trigger:hover { background: #fef9c3; }
+
+    .rig-dropdown-panel {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      width: 270px;
+      background: #ffffff;
+      border: 2px solid #eab308;
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
+      z-index: 60;
+      padding: 12px;
+    }
+    .rig-dropdown-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #854d0e;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #fef08a;
+      margin-bottom: 8px;
+    }
+    .rig-checklist {
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .rig-check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .rig-check-item:hover { background: #fefce8; }
+    .rig-check-item input { accent-color: #ca8a04; width: 15px; height: 15px; }
+
+    .slider-row { margin-top: 12px; }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .slider-header span:last-child { color: #e15b49; font-weight: 900; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #e15b49;
+      cursor: pointer;
+    }
+
+    /* Popup nhập danh sách học sinh */
+    .list-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      justify-content: center;
+      align-items: center;
+      z-index: 110;
+      padding: 16px;
+    }
+    .list-card {
+      background: #ffffff;
+      border-radius: 20px;
+      max-width: 480px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.3);
+    }
+    .list-card textarea {
+      width: 100%;
+      height: 180px;
+      padding: 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 14px;
+      margin: 10px 0;
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="top-nav">
+    <a href="../index.html" class="btn-back">← Quay lại Thư viện</a>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn-list-modal" onclick="moModalDanhSach()">📋 Nhập danh sách lớp / File Excel</button>
+      <button class="btn-mini" onclick="datLaiLuotGoi()">🔄 Đặt lại tất cả</button>
+    </div>
+  </div>
+
+  <!-- KHU VỰC SÂN VƯỜN TRỨNG VÀNG -->
+  <div class="farm-stage" id="farmStage">
+    <!-- Ảnh nền tự tạo đặt tại assets/trung-vang-bg.jpg (nếu chưa có sẽ tự dùng SVG bên dưới) -->
+    <img src="../assets/trung-vang-bg.jpg" alt="Nền nông trại" class="custom-bg-img" onerror="this.style.display='none'">
+
+    <!-- Bối cảnh nông trại dự phòng SVG -->
+    <svg class="farm-bg-svg" viewBox="0 0 1100 520" preserveAspectRatio="none">
+      <rect width="1100" height="225" fill="#7dd3fc"/>
+      <circle cx="850" cy="72" r="36" fill="#fef08a" opacity="0.95"/>
+      <circle cx="850" cy="72" r="54" fill="#fef08a" opacity="0.3"/>
+      <g fill="#ffffff" opacity="0.9">
+        <circle cx="380" cy="65" r="24"/><circle cx="408" cy="58" r="30"/><circle cx="438" cy="66" r="22"/>
+        <circle cx="620" cy="95" r="20"/><circle cx="645" cy="88" r="26"/><circle cx="670" cy="96" r="19"/>
+      </g>
+      <path d="M0,185 Q240,115 520,175 T1100,155 L1100,240 L0,240 Z" fill="#4ade80"/>
+      <path d="M0,205 Q350,145 720,195 T1100,180 L1100,250 L0,250 Z" fill="#22c55e"/>
+      <rect y="220" width="1100" height="300" fill="#fbbf24"/>
+      <ellipse cx="560" cy="365" rx="490" ry="125" fill="#f59e0b" opacity="0.35"/>
+      <g fill="#b45309" stroke="#78350f" stroke-width="2">
+        <rect x="290" y="188" width="810" height="10"/>
+        <rect x="290" y="212" width="810" height="10"/>
+        <rect x="330" y="172" width="16" height="62" rx="3"/>
+        <rect x="440" y="172" width="16" height="62" rx="3"/>
+        <rect x="550" y="172" width="16" height="62" rx="3"/>
+        <rect x="660" y="172" width="16" height="62" rx="3"/>
+        <rect x="770" y="172" width="16" height="62" rx="3"/>
+        <rect x="880" y="172" width="16" height="62" rx="3"/>
+        <rect x="990" y="172" width="16" height="62" rx="3"/>
+      </g>
+      <g>
+        <polygon points="75,155 265,155 265,265 75,265" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+        <polygon points="55,160 170,82 285,160" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+        <path d="M195,265 L195,205 Q220,185 245,205 L245,265 Z" fill="#451a03"/>
+        <polygon points="195,265 245,265 280,305 220,305" fill="#b45309" stroke="#78350f" stroke-width="2"/>
+        <rect x="98" y="185" width="66" height="44" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+      </g>
+      <g>
+        <ellipse cx="150" cy="315" rx="82" ry="34" fill="#eab308" stroke="#a16207" stroke-width="3"/>
+        <ellipse cx="150" cy="309" rx="64" ry="22" fill="#fef08a"/>
+        <ellipse cx="128" cy="307" rx="14" ry="18" fill="#ffffff" stroke="#eab308" stroke-width="2.5"/>
+        <ellipse cx="152" cy="301" rx="14" ry="18" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
+        <ellipse cx="174" cy="308" rx="14" ry="18" fill="#ffffff" stroke="#eab308" stroke-width="2.5"/>
+        <ellipse cx="148" cy="315" rx="15" ry="18" fill="#facc15" stroke="#a16207" stroke-width="2.5"/>
+      </g>
+    </svg>
+
+    <!-- Đồng hồ đếm ngược -->
+    <div class="timer-badge">
+      <span style="font-size:24px;">⏱️</span>
+      <span class="sec-num" id="timerDisplay">20</span>
+      <span class="sec-txt">giây</span>
+    </div>
+
+    <!-- Nút nổi Toàn màn hình -->
+    <div class="fs-controls">
+      <button class="btn-fs-action btn-fs-start" id="btnFsStart" onclick="batDauChoTrung()">▶ Bắt đầu!</button>
+      <button class="btn-fs-action btn-fs-exit" onclick="thoatToanManHinh()">✕ Thoát</button>
+    </div>
+
+    <!-- Lớp chứa học sinh -->
+    <div class="actors-layer" id="actorsLayer"></div>
+
+    <!-- Gà mẹ chạy quanh sân -->
+    <div class="mother-hen" id="motherHen">
+      <div class="hen-speech" id="henSpeech">Cục tác... các bạn lại gần ổ trứng nào!</div>
+      <div class="hen-sprite-box" id="henSpriteBox">
+        <img src="../assets/trung-vang-ga-me.png" alt="Gà mẹ" onerror="this.outerHTML=taoSvgGaMe()">
+      </div>
+    </div>
+
+    <!-- Bảng kết quả -->
+    <div class="result-banner-overlay" id="resultOverlay" onclick="if(event.target===this) dongBangKetQua()">
+      <div class="result-card-gold">
+        <div class="result-sub-title">🥚 Gà mẹ tặng trứng vàng cho</div>
+        <div class="result-main-names" id="resultNamesText">13</div>
+        <button class="btn-continue-turn" onclick="dongBangKetQua()">Chơi lượt mới!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BẢNG ĐIỀU KHIỂN -->
+  <div class="control-panel">
+    <div class="panel-row-top">
+      <div class="remain-text" id="remainStatus">CÒN 20/20 BẠN CHƯA ĐƯỢC GỌI</div>
+      <button class="btn-start" id="btnStartGame" onclick="batDauChoTrung()">Bắt đầu!</button>
+    </div>
+
+    <div class="options-row">
+      <label><input type="checkbox" id="chkExcludeCalled" checked onchange="danHinhHocSinh(true)"> Bạn đã được gọi thì nghỉ lượt sau</label>
+      <label><input type="checkbox" id="chkShufflePos"> Trộn vị trí mỗi lượt</label>
+      <label><input type="checkbox" id="chkPlotTwist" checked> Lật kèo: tưởng bắt được rồi nhưng cuối cùng là người khác</label>
+    </div>
+
+    <div class="options-row" style="margin-top:10px; border-bottom:none; padding-bottom:0;">
+      <span>👥 Gọi cùng lúc:
+        <select id="selWinnerCount" onchange="capNhatNhanChonTruoc()">
+          <option value="1">1 bạn</option>
+          <option value="2">2 bạn</option>
+          <option value="3">3 bạn</option>
+          <option value="4">4 bạn</option>
+          <option value="5">5 bạn</option>
+        </select>
+      </span>
+
+      <!-- TỐC ĐỘ DI CHUYỂN CỦA GÀ MẸ -->
+      <span>🐔 Tốc độ gà mẹ:
+        <select id="selHenSpeed">
+          <option value="550">Chậm (thư thả)</option>
+          <option value="340" selected>Vừa phải</option>
+          <option value="200">Nhanh (kịch tính)</option>
+          <option value="120">Siêu tốc</option>
+        </select>
+      </span>
+
+      <!-- CHỌN TRƯỚC NHIỀU BẠN CÙNG LÚC -->
+      <div class="multi-rig-wrap" id="multiRigWrap">
+        <button type="button" class="btn-rig-trigger" id="btnRigTrigger" onclick="batTatMenuChonTruoc()">
+          🎯 Chọn trước: 🎲 Ngẫu nhiên ▾
+        </button>
+        <div class="rig-dropdown-panel" id="rigDropdownPanel">
+          <div class="rig-dropdown-header">
+            <span>Tích chọn bạn nhận trứng vàng:</span>
+            <button type="button" onclick="boChonTatCaRig()" style="border:none; background:#fef08a; color:#854d0e; padding:2px 8px; border-radius:6px; font-weight:800; cursor:pointer;">Xóa chọn</button>
+          </div>
+          <div class="rig-checklist" id="rigChecklist"></div>
+        </div>
+      </div>
+
+      <label><input type="checkbox" id="chkSound" checked> 🔊 Âm thanh</label>
+
+      <span>🗣️ Đọc tên:
+        <select id="selVoiceLang">
+          <option value="vi-VN" selected>Tiếng Việt</option>
+          <option value="en-US">Tiếng Anh</option>
+          <option value="off">Tắt đọc tên</option>
+        </select>
+      </span>
+
+      <button class="btn-mini" onclick="thuAmThanh()">🔊 Thử âm thanh</button>
+      <button class="btn-mini" onclick="batToanManHinh()" style="background:#eff6ff; border-color:#3b82f6; color:#1d4ed8;">⛶ Toàn màn hình</button>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span>Thời gian chọn</span>
+        <span id="lblDuration">20 giây</span>
+      </div>
+      <input type="range" id="rngDuration" min="5" max="40" value="20" oninput="capNhatThoiGian(this.value)">
+    </div>
+  </div>
+</div>
+
+<!-- POPUP NHẬP DANH SÁCH LỚP -->
+<div class="list-modal" id="listModal" onclick="if(event.target===this) dongModalDanhSach()">
+  <div class="list-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:17px; color:#0f172a;">📋 Danh sách học sinh tham gia</strong>
+      <button onclick="dongModalDanhSach()" style="border:none; background:#f1f5f9; padding:4px 10px; border-radius:8px; font-weight:800; cursor:pointer;">✕</button>
+    </div>
+    <p style="font-size:12.5px; color:#64748b; margin-top:4px;">Nhập mỗi tên hoặc số thứ tự một dòng, hoặc tải trực tiếp từ file Excel (.xlsx, .xls):</p>
+
+    <div style="margin-top:8px;">
+      <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" onchange="docFileExcel(event)" style="font-size:12.5px;">
+    </div>
+
+    <textarea id="txtStudentList" placeholder="Nhập danh sách học sinh..."></textarea>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn-mini" onclick="taoDanhSachSo(20)">Tạo nhanh số 1–20</button>
+      <button class="btn-mini" onclick="taoDanhSachSo(35)">Tạo nhanh số 1–35</button>
+      <button class="btn-list-modal" onclick="luuDanhSachLop()">Lưu & Áp dụng</button>
+    </div>
+  </div>
+</div>
+
+<script src="../data/config.js"></script>
+<script src="../data/auth.js"></script>
+
+<script>
+  // ĐỒ HỌA VECTOR DỰ PHÒNG SẮC NÉT (Khi chưa đặt file ảnh PNG vào thư mục assets/)
+  function taoSvgGaMe() {
+    return `
+      <svg viewBox="0 0 100 100" width="78" height="78">
+        <ellipse cx="50" cy="62" rx="30" ry="25" fill="#ffffff" stroke="#b45309" stroke-width="3"/>
+        <path d="M22,58 Q10,45 18,38 Q24,48 28,50" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+        <circle cx="62" cy="36" r="18" fill="#ffffff" stroke="#b45309" stroke-width="3"/>
+        <path d="M54,19 Q58,8 63,16 Q68,7 72,18 Q77,12 76,22 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+        <polygon points="78,34 90,38 78,43" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
+        <circle cx="67" cy="33" r="3.2" fill="#0f172a"/>
+        <path d="M44,58 Q56,50 62,64 Q50,70 44,58 Z" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+        <line x1="44" y1="86" x2="44" y2="96" stroke="#d97706" stroke-width="3.5"/>
+        <line x1="58" y1="86" x2="58" y2="96" stroke="#d97706" stroke-width="3.5"/>
+      </svg>
+    `;
+  }
+
+  function taoSvgHocSinh(isGirl) {
+    const hair = isGirl
+      ? `<circle cx="24" cy="24" r="7" fill="#1e293b"/><circle cx="56" cy="24" r="7" fill="#1e293b"/><path d="M26,24 Q40,8 54,24 L54,32 L26,32 Z" fill="#1e293b"/>`
+      : `<path d="M26,25 Q40,9 54,25 L54,30 L26,30 Z" fill="#1e293b"/>`;
+    const outfit = isGirl
+      ? `<polygon points="30,44 50,44 55,68 25,68" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2"/>`
+      : `<rect x="30" y="44" width="20" height="14" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/><rect x="30" y="57" width="20" height="13" fill="#1e3a8a"/>`;
+    return `
+      <svg viewBox="0 0 80 95" width="44" height="54">
+        ${hair}
+        <circle cx="40" cy="28" r="14" fill="#fed7aa" stroke="#9a3412" stroke-width="2"/>
+        <circle cx="35" cy="27" r="2.2" fill="#0f172a"/>
+        <circle cx="45" cy="27" r="2.2" fill="#0f172a"/>
+        <path d="M36,33 Q40,37 44,33" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+        ${outfit}
+        <polygon points="34,44 46,44 40,53" fill="#ef4444"/>
+        <line x1="35" y1="68" x2="35" y2="85" stroke="#fed7aa" stroke-width="4.5" stroke-linecap="round"/>
+        <line x1="45" y1="68" x2="45" y2="85" stroke="#fed7aa" stroke-width="4.5" stroke-linecap="round"/>
+      </svg>
+    `;
+  }
+
+  function taoSvgTrungVang() {
+    return `
+      <svg viewBox="0 0 60 72" width="30" height="36">
+        <defs>
+          <radialGradient id="goldEggGrad" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#fef9c3"/>
+            <stop offset="55%" stop-color="#facc15"/>
+            <stop offset="100%" stop-color="#ca8a04"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="30" cy="38" rx="22" ry="28" fill="url(#goldEggGrad)" stroke="#854d0e" stroke-width="2.5"/>
+        <ellipse cx="22" cy="26" rx="5" ry="9" transform="rotate(-20 22 26)" fill="#ffffff" opacity="0.75"/>
+      </svg>
+    `;
+  }
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
+
+  const HEN_LINES = [
+    'Cục tác... chờ mẹ chút nhé!',
+    'Cục ta cục tác... ai ngoan nhất nào?',
+    'Trứng vàng sắp nở rồi đây!',
+    'Cục tác... mẹ đang tìm chủ nhân trứng vàng!'
+  ];
+
+  let danhSachGoc = Array.from({ length: 20 }, (_, i) => `${i + 1}`);
+  let daDuocGoi = new Set();
+  let danhSachChonTruoc = new Set();
+  let students = [];
+  let dangChay = false;
+  let gameTimer = null;
+  let audioCtx = null;
+  let ttsAudio = null;
+
+  document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('multiRigWrap');
+    const panel = document.getElementById('rigDropdownPanel');
+    if (wrap && panel && !wrap.contains(e.target)) {
+      panel.style.display = 'none';
+    }
+  });
+
+  function batTatMenuChonTruoc() {
+    const panel = document.getElementById('rigDropdownPanel');
+    panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+  }
+
+  function khoiTaoDanhSachMacDinh() {
+    const saved = localStorage.getItem('vpedu_racer_list');
+    if (saved) {
+      try {
+        const arr = JSON.parse(saved);
+        if (Array.isArray(arr) && arr.length >= 2) danhSachGoc = arr;
+      } catch (e) {}
+    }
+    danHinhHocSinh(true);
+  }
+
+  // Sắp xếp học sinh quây quần gần tổ gà mẹ (x: 24% -> 72%, y: 47% -> 89%)
+  // runInFromOutside = true: Ban đầu đứng ở mép phải ngoài sân (108%) rồi chạy ùa vào gần tổ gà mẹ
+  function danHinhHocSinh(runInFromOutside = false) {
+    const excludeCalled = document.getElementById('chkExcludeCalled').checked;
+    let ungVien = excludeCalled
+      ? danhSachGoc.filter(ten => !daDuocGoi.has(ten))
+      : [...danhSachGoc];
+
+    if (ungVien.length === 0) {
+      ungVien = [...danhSachGoc];
+    }
+
+    if (document.getElementById('chkShufflePos').checked) {
+      ungVien.sort(() => Math.random() - 0.5);
+    }
+
+    const count = ungVien.length;
+    const cols = Math.min(6, Math.max(3, Math.ceil(Math.sqrt(count * 1.3))));
+    const rows = Math.ceil(count / cols);
+
+    students = ungVien.map((ten, idx) => {
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      // Tập trung gần chuồng gà & ổ trứng bên trái (x từ 23% đến 68%)
+      const baseX = 23 + (c + 0.5) * (46 / cols);
+      const baseY = 48 + (r + 0.5) * (41 / Math.max(1, rows));
+      const jitterX = ((idx * 17) % 5) - 2;
+      const jitterY = ((idx * 23) % 5) - 2;
+
+      return {
+        id: idx,
+        ten: ten,
+        isGirl: idx % 2 === 1,
+        x: Math.min(72, Math.max(21, baseX + jitterX)),
+        y: Math.min(90, Math.max(46, baseY + jitterY))
+      };
+    });
+
+    for (const ten of Array.from(danhSachChonTruoc)) {
+      if (!ungVien.includes(ten)) danhSachChonTruoc.delete(ten);
+    }
+
+    capNhatChecklistChonTruoc(ungVien);
+    renderHocSinhLenSan(runInFromOutside);
+    capNhatTrangThaiConLai();
+  }
+
+  function renderHocSinhLenSan(runInFromOutside) {
+    const layer = document.getElementById('actorsLayer');
+    layer.innerHTML = students.map((st, idx) => {
+      const startX = runInFromOutside ? (105 + (idx % 5) * 4) : st.x;
+      const imgFile = st.isGirl ? '../assets/trung-vang-hs-nu.png' : '../assets/trung-vang-hs-nam.png';
+      return `
+        <div class="student-node ${runInFromOutside ? 'entering' : ''}" id="st_node_${idx}" style="left:${startX}%; top:${st.y}%;">
+          <div class="student-sprite-wrap">
+            <img src="${imgFile}" alt="Học sinh" onerror="this.outerHTML=taoSvgHocSinh(${st.isGirl})">
+          </div>
+          <div class="student-tag">${st.ten}</div>
+        </div>
+      `;
+    }).join('');
+
+    // Kích hoạt hiệu ứng chạy ùa từ ngoài sân vào gần tổ gà mẹ
+    if (runInFromOutside) {
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          students.forEach((st, idx) => {
+            const el = document.getElementById(`st_node_${idx}`);
+            if (el) {
+              el.style.transitionDelay = `${(idx % 6) * 45}ms`;
+              el.style.left = `${st.x}%`;
+            }
+          });
+          setTimeout(() => {
+            document.querySelectorAll('.student-node').forEach(el => {
+              el.classList.remove('entering');
+              el.style.transitionDelay = '0ms';
+            });
+          }, 1150);
+        }, 40);
+      });
+    }
+  }
+
+  function capNhatChecklistChonTruoc(ungVien) {
+    const box = document.getElementById('rigChecklist');
+    box.innerHTML = ungVien.map((ten, idx) => {
+      const checked = danhSachChonTruoc.has(ten) ? 'checked' : '';
+      return `
+        <label class="rig-check-item">
+          <input type="checkbox" value="${ten}" ${checked} onchange="xuLyTichChonTruoc(this)">
+          <span>${idx + 1}. ${ten}</span>
+        </label>
+      `;
+    }).join('');
+    capNhatNhanChonTruoc();
+  }
+
+  function xuLyTichChonTruoc(chk) {
+    if (chk.checked) {
+      danhSachChonTruoc.add(chk.value);
+      const selCount = document.getElementById('selWinnerCount');
+      if (danhSachChonTruoc.size > parseInt(selCount.value, 10)) {
+        selCount.value = String(Math.min(5, danhSachChonTruoc.size));
+      }
+    } else {
+      danhSachChonTruoc.delete(chk.value);
+    }
+    capNhatNhanChonTruoc();
+  }
+
+  function boChonTatCaRig() {
+    danhSachChonTruoc.clear();
+    document.querySelectorAll('#rigChecklist input[type="checkbox"]').forEach(c => c.checked = false);
+    capNhatNhanChonTruoc();
+  }
+
+  function capNhatNhanChonTruoc() {
+    const btn = document.getElementById('btnRigTrigger');
+    if (danhSachChonTruoc.size === 0) {
+      btn.innerHTML = '🎯 Chọn trước: 🎲 Ngẫu nhiên ▾';
+    } else {
+      const arr = Array.from(danhSachChonTruoc);
+      const preview = arr.length <= 2 ? arr.join(', ') : `Đã chọn ${arr.length} bạn`;
+      btn.innerHTML = `🎯 Chọn trước: <strong>${preview}</strong> ▾`;
+    }
+  }
+
+  function batDauChoTrung() {
+    if (dangChay) return;
+    document.getElementById('rigDropdownPanel').style.display = 'none';
+    document.getElementById('resultOverlay').style.display = 'none';
+
+    const fixedNames = Array.from(danhSachChonTruoc);
+    // Nếu vừa kết thúc lượt trước thì cho các bạn chạy vào lại vị trí quanh tổ gà mẹ
+    const needRunIn = document.getElementById('btnStartGame').innerText.includes('lượt mới');
+    danHinhHocSinh(needRunIn);
+    if (students.length === 0) return;
+
+    dangChay = true;
+    document.getElementById('btnStartGame').disabled = true;
+    document.getElementById('btnFsStart').disabled = true;
+
+    const henEl = document.getElementById('motherHen');
+    const speechEl = document.getElementById('henSpeech');
+    henEl.classList.add('walking');
+
+    const totalSec = parseInt(document.getElementById('rngDuration').value, 10);
+    const stepMs = parseInt(document.getElementById('selHenSpeed').value, 10);
+    const requestedCount = parseInt(document.getElementById('selWinnerCount').value, 10);
+    const winnerCount = Math.min(Math.max(requestedCount, fixedNames.length), students.length);
+    const plotTwist = document.getElementById('chkPlotTwist').checked;
+
+    // Đồng bộ tốc độ mượt của gà mẹ với lựa chọn tốc độ
+    henEl.style.transitionDuration = `${Math.max(90, stepMs - 40)}ms`;
+
+    const trueWinners = new Set();
+    for (const name of fixedNames) {
+      const foundIdx = students.findIndex(s => s.ten === name);
+      if (foundIdx !== -1 && trueWinners.size < winnerCount) {
+        trueWinners.add(foundIdx);
+      }
+    }
+
+    const remainingIndices = students
+      .map((_, i) => i)
+      .filter(i => !trueWinners.has(i))
+      .sort(() => Math.random() - 0.5);
+
+    for (const idx of remainingIndices) {
+      if (trueWinners.size >= winnerCount) break;
+      trueWinners.add(idx);
+    }
+
+    boChonTatCaRig();
+
+    const decoyCandidates = students.map((_, i) => i).filter(i => !trueWinners.has(i));
+    const decoyIdx = decoyCandidates.length > 0
+      ? decoyCandidates[Math.floor(Math.random() * decoyCandidates.length)]
+      : 0;
+
+    let elapsed = 0;
+    const totalMs = totalSec * 1000;
+    let lineIndex = 0;
+
+    document.getElementById('timerDisplay').innerText = String(totalSec).padStart(2, '0');
+    speechEl.innerText = HEN_LINES[0];
+
+    gameTimer = setInterval(() => {
+      elapsed += stepMs;
+      const remainSec = Math.max(0, Math.ceil((totalMs - elapsed) / 1000));
+      document.getElementById('timerDisplay').innerText = String(remainSec).padStart(2, '0');
+
+      document.querySelectorAll('.student-node').forEach(el => el.classList.remove('highlight'));
+
+      const progress = elapsed / totalMs;
+      let targetIdx = 0;
+
+      if (progress < 0.8) {
+        targetIdx = Math.floor(Math.random() * students.length);
+        if (Math.floor(elapsed / 1400) !== Math.floor((elapsed - stepMs) / 1400)) {
+          lineIndex = (lineIndex + 1) % HEN_LINES.length;
+          speechEl.innerText = HEN_LINES[lineIndex];
+        }
+      } else {
+        if (plotTwist && progress < 0.92) {
+          targetIdx = decoyIdx;
+          speechEl.innerText = `Ồ! Gà mẹ dừng ở ${students[decoyIdx].ten} rồi... khoan đã!`;
+        } else {
+          targetIdx = Array.from(trueWinners)[0];
+          speechEl.innerText = 'Cục tác! Đây rồi, trứng vàng dành cho...';
+        }
+      }
+
+      const targetSt = students[targetIdx];
+      if (targetSt) {
+        henEl.style.left = `${Math.max(18, targetSt.x - 5)}%`;
+        henEl.style.top = `${Math.max(43, targetSt.y - 4)}%`;
+        const nodeEl = document.getElementById(`st_node_${targetIdx}`);
+        if (nodeEl) nodeEl.classList.add('highlight');
+      }
+
+      phatTiengCucTac();
+
+      if (elapsed >= totalMs) {
+        clearInterval(gameTimer);
+        dangChay = false;
+        henEl.classList.remove('walking');
+        document.getElementById('btnStartGame').disabled = false;
+        document.getElementById('btnFsStart').disabled = false;
+
+        document.querySelectorAll('.student-node').forEach(el => el.classList.remove('highlight'));
+
+        const winners = Array.from(trueWinners).map(i => students[i]);
+        Array.from(trueWinners).forEach(idx => {
+          const st = students[idx];
+          daDuocGoi.add(st.ten);
+          const nodeEl = document.getElementById(`st_node_${idx}`);
+          if (nodeEl) {
+            nodeEl.classList.add('winner');
+            nodeEl.insertAdjacentHTML('beforeend', `
+              <div class="golden-egg-drop">
+                <img src="../assets/trung-vang-qua-trung.png" alt="Trứng vàng" onerror="this.outerHTML=taoSvgTrungVang()">
+              </div>
+            `);
+          }
+        });
+
+        capNhatTrangThaiConLai();
+
+        const winNamesDisplay = winners.map(w => w.ten).join('  •  ');
+        speechEl.innerText = `🎉 Chúc mừng ${winNamesDisplay}!`;
+        document.getElementById('resultNamesText').innerText = winNamesDisplay;
+        document.getElementById('resultOverlay').style.display = 'flex';
+
+        banPhaoGiay();
+        phatNhacChienThang();
+
+        const lang = document.getElementById('selVoiceLang').value;
+        const danhSachDoc = winners.map(w => (/^\d+$/.test(w.ten) ? (lang === 'vi-VN' ? `số ${w.ten}` : `number ${w.ten}`) : w.ten)).join(', ');
+        const cauDoc = lang === 'vi-VN'
+          ? `Gà mẹ tặng trứng vàng cho ${danhSachDoc}`
+          : `Golden egg goes to ${danhSachDoc}`;
+        docTenNguoiThang(cauDoc);
+      }
+    }, stepMs);
+  }
+
+  function banPhaoGiay() {
+    const stage = document.getElementById('farmStage');
+    const colors = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ec4899'];
+    for (let i = 0; i < 36; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = Math.random() * 100 + '%';
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDuration = (1.5 + Math.random() * 1.5) + 's';
+      stage.appendChild(piece);
+      setTimeout(() => piece.remove(), 3200);
+    }
+  }
+
+  function dongBangKetQua() {
+    document.getElementById('resultOverlay').style.display = 'none';
+    document.getElementById('btnStartGame').innerText = 'Chơi lượt mới!';
+  }
+
+  function capNhatTrangThaiConLai() {
+    const conLai = danhSachGoc.filter(t => !daDuocGoi.has(t)).length;
+    document.getElementById('remainStatus').innerText = `CÒN ${conLai}/${danhSachGoc.length} BẠN CHƯA ĐƯỢC GỌI`;
+  }
+
+  function datLaiLuotGoi() {
+    if (dangChay) return;
+    daDuocGoi.clear();
+    boChonTatCaRig();
+    danHinhHocSinh(true);
+    document.getElementById('resultOverlay').style.display = 'none';
+    document.getElementById('henSpeech').innerText = '🔄 Đã đặt lại toàn bộ danh sách lượt gọi!';
+  }
+
+  function capNhatThoiGian(val) {
+    document.getElementById('lblDuration').innerText = `${val} giây`;
+    if (!dangChay) {
+      document.getElementById('timerDisplay').innerText = String(val).padStart(2, '0');
+    }
+  }
+
+  // Quản lý danh sách lớp & nhập Excel
+  function moModalDanhSach() {
+    document.getElementById('txtStudentList').value = danhSachGoc.join('\n');
+    document.getElementById('listModal').style.display = 'flex';
+  }
+  function dongModalDanhSach() {
+    document.getElementById('listModal').style.display = 'none';
+  }
+  function taoDanhSachSo(soLuong) {
+    const arr = Array.from({ length: soLuong }, (_, i) => `${i + 1}`);
+    document.getElementById('txtStudentList').value = arr.join('\n');
+  }
+  function luuDanhSachLop() {
+    const lines = document.getElementById('txtStudentList').value
+      .split('\n')
+      .map(s => s.trim())
+      .filter(s => s && !/^(stt|họ\s*tên|họ\s*và\s*tên|tên\s*học\s*sinh)$/i.test(s));
+
+    if (lines.length < 2) {
+      alert('Vui lòng nhập ít nhất 2 học sinh!');
+      return;
+    }
+    danhSachGoc = lines;
+    daDuocGoi.clear();
+    boChonTatCaRig();
+    localStorage.setItem('vpedu_racer_list', JSON.stringify(danhSachGoc));
+    dongModalDanhSach();
+    danHinhHocSinh(true);
+  }
+
+  function docFileExcel(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      const data = new Uint8Array(evt.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+      const names = rows
+        .map(r => (r[0] !== undefined ? String(r[0]).trim() : ''))
+        .filter(s => s && !/^(stt|họ\s*tên|họ\s*và\s*tên|tên\s*học\s*sinh)$/i.test(s));
+      if (names.length > 0) {
+        document.getElementById('txtStudentList').value = names.join('\n');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // Âm thanh & Đọc tên Tiếng Việt
+  function getAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function phatTiengCucTac() {
+    if (!document.getElementById('chkSound').checked) return;
+    try {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(420, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(640, ctx.currentTime + 0.07);
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.08);
+    } catch (e) {}
+  }
+
+  function phatNhacChienThang() {
+    if (!document.getElementById('chkSound').checked) return;
+    try {
+      const ctx = getAudioCtx();
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.12);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.12);
+        osc.stop(ctx.currentTime + i * 0.12 + 0.35);
+      });
+    } catch (e) {}
+  }
+
+  function thuAmThanh() {
+    phatNhacChienThang();
+    const lang = document.getElementById('selVoiceLang').value;
+    if (lang === 'en-US') {
+      docTenNguoiThang('Hello class, good luck to everyone!');
+    } else {
+      docTenNguoiThang('Cục tác! Chúc mừng các em nhận được trứng vàng!');
+    }
+  }
+
+  function docTenNguoiThang(text) {
+    const lang = document.getElementById('selVoiceLang').value;
+    if (lang === 'off') return;
+
+    if (ttsAudio) {
+      ttsAudio.pause();
+      ttsAudio = null;
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    if (lang === 'vi-VN') {
+      const voices = ('speechSynthesis' in window) ? window.speechSynthesis.getVoices() : [];
+      const viVoice = voices.find(v => v.lang.toLowerCase().includes('vi'));
+
+      if (viVoice) {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.voice = viVoice;
+        utter.lang = 'vi-VN';
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+      } else {
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=${encodeURIComponent(text)}`;
+        ttsAudio = new Audio(url);
+        ttsAudio.play().catch(() => {});
+      }
+    } else {
+      if ('speechSynthesis' in window) {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+  }
+
+  function batToanManHinh() {
+    const stage = document.getElementById('farmStage');
+    if (!document.fullscreenElement) {
+      if (stage.requestFullscreen) {
+        stage.requestFullscreen().catch(() => {});
+      } else if (stage.webkitRequestFullscreen) {
+        stage.webkitRequestFullscreen();
+      }
+    } else {
+      thoatToanManHinh();
+    }
+  }
+
+  function thoatToanManHinh() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  }
+
+  khoiTaoDanhSachMacDinh();
+</script>
+</body>
+</html>

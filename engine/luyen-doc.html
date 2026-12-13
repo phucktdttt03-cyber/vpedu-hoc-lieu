@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>In Tài Liệu Luyện Chữ & Số - VPEDU.IO.VN</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Nunito', sans-serif; }
+    body { background: #e2e8f0; color: #1e293b; }
+
+    .topbar {
+      background: #1e3a8a; color: white; padding: 12px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .topbar a { color: #1e3a8a; background: #fff; text-decoration: none; padding: 6px 14px; border-radius: 8px; font-weight: 800; font-size: 13px; }
+
+    .container {
+      max-width: 1180px; margin: 20px auto; padding: 0 16px;
+      display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start;
+    }
+    @media (max-width: 850px) { .container { grid-template-columns: 1fr; } }
+
+    .controls { background: white; padding: 18px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    .controls label { display: block; font-size: 13px; font-weight: 800; margin-bottom: 6px; margin-top: 12px; }
+    .controls select, .controls input, .controls textarea {
+      width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
+    }
+    .btn-print {
+      width: 100%; margin-top: 16px; padding: 12px; background: #16a34a; color: white;
+      border: none; border-radius: 10px; font-weight: 800; font-size: 15px; cursor: pointer;
+    }
+
+    /* Khổ giấy A4 chuẩn khi in */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: white;
+      margin: 0 auto;
+      padding: 15mm 18mm;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Watermark tự động vpedu.io.vn */
+    .watermark-center {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) rotate(-32deg);
+      font-size: 64px;
+      font-weight: 800;
+      color: rgba(30, 58, 138, 0.08);
+      pointer-events: none;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .watermark-footer {
+      position: absolute;
+      bottom: 10mm; right: 18mm;
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    .sheet-header {
+      border-bottom: 2px solid #94a3b8;
+      padding-bottom: 8px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+    .sheet-title { text-align: center; font-size: 22px; font-weight: 800; color: #1e3a8a; margin-bottom: 16px; }
+
+    /* Dòng kẻ ô ly luyện viết */
+    .practice-row {
+      border-bottom: 1px dashed #94a3b8;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 0 8px;
+      margin-bottom: 6px;
+      background-image: linear-gradient(to bottom, transparent 49%, #e2e8f0 50%, transparent 51%);
+    }
+    .char-solid {
+      font-family: 'Patrick Hand', cursive;
+      font-size: 38px;
+      color: #0f172a;
+    }
+    .char-trace {
+      font-family: 'Patrick Hand', cursive;
+      font-size: 38px;
+      color: #cbd5e1;
+      letter-spacing: 2px;
+    }
+
+    /* Chế độ in ấn: chỉ in đúng tờ giấy A4 kèm watermark */
+    @media print {
+      body { background: white; }
+      .topbar, .controls { display: none !important; }
+      .container { display: block; margin: 0; padding: 0; }
+      .a4-sheet { box-shadow: none; margin: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <a href="../index.html">← Quay lại Thư viện</a>
+    <strong>🖨️ CÔNG CỤ TẠO & IN PHIẾU LUYỆN VIẾT MẦM NON</strong>
+    <span>Auto Watermark</span>
+  </div>
+
+  <div class="container">
+    <div class="controls">
+      <h3 style="color:#1e3a8a;">⚙️ Thiết lập phiếu in</h3>
+      
+      <label>Chọn mẫu có sẵn</label>
+      <select id="presetSelect" onchange="doiMau()">
+        <option value="chu">Mầm non: Luyện chữ cái (a, ă, â, b, c...)</option>
+        <option value="so">Mầm non: Luyện viết số (0, 1, 2, 3, 4, 5...)</option>
+        <option value="tu-soan">Tự nhập chữ / từ luyện viết</option>
+      </select>
+
+      <label>Tiêu đề phiếu</label>
+      <input type="text" id="inpTitle" value="PHIẾU LUYỆN VIẾT CHỮ CÁI" oninput="renderSheet()">
+
+      <label>Nội dung từng dòng (mỗi dòng 1 chữ/từ)</label>
+      <textarea id="inpLines" rows="7" oninput="renderSheet()">a
+ă
+â
+b
+c
+d
+đ</textarea>
+
+      <button class="btn-print" onclick="window.print()">🖨️ In phiếu / Xuất PDF (Kèm Watermark)</button>
+    </div>
+
+    <!-- Tờ giấy A4 xem trước -->
+    <div class="a4-sheet">
+      <div class="watermark-center">vpedu.io.vn</div>
+      <div class="watermark-footer">Tài liệu được tạo miễn phí tại website: vpedu.io.vn</div>
+
+      <div class="sheet-header">
+        <span>Họ và tên bé: ....................................................</span>
+        <span>Lớp: Mầm non</span>
+      </div>
+
+      <div class="sheet-title" id="sheetTitle">PHIẾU LUYỆN VIẾT CHỮ CÁI</div>
+      <div id="rowsContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    function doiMau() {
+      const val = document.getElementById('presetSelect').value;
+      if (val === 'chu') {
+        document.getElementById('inpTitle').value = 'PHIẾU LUYỆN VIẾT CHỮ CÁI';
+        document.getElementById('inpLines').value = 'a\nă\nâ\nb\nc\nd\nđ\ne\nê';
+      } else if (val === 'so') {
+        document.getElementById('inpTitle').value = 'PHIẾU TẬP TÔ CHỮ SỐ (0 – 9)';
+        document.getElementById('inpLines').value = '0\n1\n2\n3\n4\n5\n6\n7\n8\n9';
+      } else {
+        document.getElementById('inpTitle').value = 'PHIẾU LUYỆN VIẾT THEO YÊU CẦU';
+        document.getElementById('inpLines').value = 'Bé yêu\nCô giáo\nMẹ hiền\nTrường mầm non';
+      }
+      renderSheet();
+    }
+
+    function renderSheet() {
+      document.getElementById('sheetTitle').innerText = document.getElementById('inpTitle').value;
+      const lines = document.getElementById('inpLines').value.split('\n').filter(l => l.trim() !== '');
+      const container = document.getElementById('rowsContainer');
+      container.innerHTML = '';
+
+      lines.forEach(text => {
+        const clean = text.trim();
+        const repeatCount = clean.length <= 2 ? 6 : 3;
+        let traceHtml = '';
+        for (let i = 0; i < repeatCount; i++) {
+          traceHtml += `<span class="char-trace">${clean}</span>`;
+        }
+
+        container.innerHTML += `
+          <div class="practice-row">
+            <span class="char-solid">${clean}</span>
+            ${traceHtml}
+          </div>
+        `;
+      });
+    }
+
+    // Nhận tham số từ trang chủ (?loai=chu hoặc ?loai=so)
+    const params = new URLSearchParams(window.location.search);
+    const loai = params.get('loai');
+    if (loai) {
+      document.getElementById('presetSelect').value = loai;
+      doiMau();
+    } else {
+      renderSheet();
+    }
+  </script>
+</body>
+</html>

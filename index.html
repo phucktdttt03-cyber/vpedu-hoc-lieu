@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VPEDU.IO.VN - Thư viện Học liệu Số & Trò chơi Tương tác Tiểu học</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Nunito', sans-serif; }
+    body {
+      background: #fdfbf7;
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Thanh Header trên cùng */
+    .main-header {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 12px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .brand-logo {
+      font-size: 20px;
+      font-weight: 900;
+      color: #1e3a8a;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-badge {
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 99px;
+      border: 1px solid #bbf7d0;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-vip-header {
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #451a03;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 99px;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.3);
+      transition: transform 0.15s;
+    }
+    .btn-vip-header:hover { transform: translateY(-1px); }
+
+    /* Bố cục chính 2 cột */
+    .container {
+      max-width: 1340px;
+      width: 100%;
+      margin: 22px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 24px;
+      flex: 1;
+    }
+    @media (max-width: 980px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    /* Cột bên trái */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Thẻ nổi bật Test IQ ở trên cùng bên trái */
+    .iq-featured-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+      border: 2px solid #818cf8;
+      border-radius: 18px;
+      padding: 12px 14px;
+      text-decoration: none;
+      color: #1e1b4b;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.14);
+      transition: all 0.18s;
+    }
+    .iq-featured-card:hover {
+      transform: translateY(-2px);
+      border-color: #4f46e5;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.22);
+    }
+    .iq-thumb {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1.5px solid #c7d2fe;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 30px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .iq-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .iq-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+      min-width: 0;
+    }
+    .iq-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .iq-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #312e81;
+    }
+    .iq-desc {
+      font-size: 12px;
+      font-weight: 700;
+      color: #4338ca;
+      line-height: 1.35;
+    }
+
+    /* Thư mục trò chơi thu gọn / mở rộng */
+    .folder-box {
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 4px 15px rgba(15, 23, 42, 0.04);
+      border: 1.5px solid #e2e8f0;
+      overflow: hidden;
+    }
+    .folder-box[open] {
+      border-color: #93c5fd;
+    }
+    .folder-summary {
+      list-style: none;
+      padding: 14px 16px;
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #1e3a8a;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+      background: #f8fafc;
+      transition: background 0.15s;
+    }
+    .folder-summary::-webkit-details-marker { display: none; }
+    .folder-summary:hover { background: #eff6ff; }
+
+    .folder-left-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .folder-right-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .folder-count {
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+    .folder-arrow {
+      font-size: 12px;
+      color: #64748b;
+      transition: transform 0.2s ease;
+      display: inline-block;
+    }
+    .folder-box[open] .folder-arrow {
+      transform: rotate(90deg);
+      color: #1d4ed8;
+    }
+
+    /* Lưới 3 game 1 hàng bên trong thư mục */
+    .game-grid-3 {
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      border-top: 1px dashed #e2e8f0;
+      background: #ffffff;
+    }
+    .game-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      background: #fdfcf9;
+      border: 1.5px solid #e7e2d5;
+      border-radius: 13px;
+      padding: 7px 5px 8px 5px;
+      text-decoration: none;
+      color: #0f172a;
+      position: relative;
+      transition: all 0.16s;
+    }
+    .game-tile:hover {
+      background: #fff7ed;
+      border-color: #f97316;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 12px rgba(249, 115, 22, 0.14);
+    }
+    .game-tile-thumb {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 9px;
+      background: #fef3c7;
+      border: 1px solid #fde68a;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 28px;
+      margin-bottom: 5px;
+      position: relative;
+    }
+    .game-tile-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .game-tile-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      font-size: 8.5px;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 99px;
+      z-index: 2;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .game-tile-name {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Nhãn FREE / VIP */
+    .tag-status {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .tag-free { background: #dcfce7; color: #15803d; }
+    .tag-vip { background: #fef08a; color: #854d0e; border: 1px solid #facc15; }
+
+    /* Khu vực nội dung chính bên phải */
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Banner giới thiệu */
+    .hero-banner {
+      background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%);
+      border: 1.5px solid #bae6fd;
+      border-radius: 20px;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .hero-text h1 {
+      font-size: 21px;
+      font-weight: 900;
+      color: #1e3a8a;
+      margin-bottom: 4px;
+    }
+    .hero-text p {
+      font-size: 13.5px;
+      color: #334155;
+      font-weight: 600;
+    }
+    .btn-hero-action {
+      background: #16a34a;
+      color: white;
+      text-decoration: none;
+      padding: 10px 20px;
+      border-radius: 99px;
+      font-weight: 800;
+      font-size: 13.5px;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28);
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+    .btn-hero-action:hover { background: #15803d; }
+
+    /* Thanh lọc theo khối lớp & Tìm kiếm học liệu */
+    .filter-bar {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 12px 16px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .grade-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .grade-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .grade-btn:hover { background: #f1f5f9; }
+    .grade-btn.active {
+      background: #1e3a8a;
+      color: #ffffff;
+      border-color: #1e3a8a;
+    }
+
+    .search-box {
+      position: relative;
+      min-width: 220px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 7px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 99px;
+      font-size: 13px;
+      outline: none;
+    }
+    .search-box input:focus { border-color: #0284c7; }
+
+    /* Lưới thẻ học liệu */
+    .resource-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 16px;
+    }
+    .res-card {
+      background: #ffffff;
+      border-radius: 18px;
+      border: 1.5px solid #e2e8f0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.2s;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.03);
+    }
+    .res-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+      border-color: #38bdf8;
+    }
+    .res-cover {
+      height: 110px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .res-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .res-icon {
+      font-size: 38px;
+    }
+    .res-grade-pill {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(255,255,255,0.92);
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 99px;
+      z-index: 2;
+    }
+    .res-status-pill {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      z-index: 2;
+    }
+    .res-body {
+      padding: 14px 16px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .res-group {
+      font-size: 11px;
+      font-weight: 800;
+      color: #0284c7;
+      text-transform: uppercase;
+    }
+    .res-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.35;
+    }
+    .res-desc {
+      font-size: 12.5px;
+      color: #64748b;
+      line-height: 1.45;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 20px;
+      background: white;
+      border-radius: 16px;
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    footer {
+      text-align: center;
+      padding: 18px;
+      font-size: 12.5px;
+      color: #64748b;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- THANH HEADER CHÍNH -->
+  <header class="main-header">
+    <a href="index.html" class="brand-box">
+      <div class="brand-logo">📚 VPEDU.IO.VN</div>
+      <span class="brand-badge">Mầm non & Lớp 1–5</span>
+    </a>
+
+    <div class="header-right">
+      <div id="userAuthArea"></div>
+      <button class="btn-vip-header" onclick="moModalVIP()">👑 Nâng cấp VIP</button>
+    </div>
+  </header>
+
+  <!-- NỘI DUNG CHÍNH 2 CỘT -->
+  <div class="container">
+    <!-- Cột bên trái -->
+    <aside class="sidebar">
+<!-- MỤC TEST IQ NẰM Ở TRÊN CÙNG BÊN TRÁI (Hiện nhãn VIP, cho phép làm bài tự do, chỉ khóa khi xem kết quả) -->
+      <a href="engine/test-iq.html" class="iq-featured-card">
+        <div class="iq-thumb">
+          <img src="assets/bia-test-iq.png" alt="Test IQ" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+          <span style="display:none;">🧠</span>
+        </div>
+        <div class="iq-info">
+          <div class="iq-top-row">
+            <span class="iq-title">Test IQ Tư Duy</span>
+            <span class="tag-status tag-vip">VIP</span>
+          </div>
+          <div class="iq-desc">Đánh giá chỉ số thông minh & tư duy logic (Xem kết quả VIP)</div>
+        </div>
+      </a>
+
+      <!-- Thư mục 1: Gọi trả bài cũ (mặc định đóng, bấm vào để mở rộng) -->
+      <details class="folder-box" id="folderGoiTraBai">
+        <summary class="folder-summary">
+          <span class="folder-left-label">🎯 Gọi trả bài cũ</span>
+          <span class="folder-right-meta">
+            <span class="folder-count" id="countGoiTraBai">17</span>
+            <span class="folder-arrow">▶</span>
+          </span>
+        </summary>
+        <div class="game-grid-3" id="goiTraBaiList"></div>
+      </details>
+
+      <!-- Thư mục 2: Trò chơi trong lớp (mặc định đóng, bấm vào để mở rộng) -->
+      <details class="folder-box" id="folderTroChoiLop">
+        <summary class="folder-summary">
+          <span class="folder-left-label">🎮 Trò chơi trong lớp</span>
+          <span class="folder-right-meta">
+            <span class="folder-count" id="countTroChoi">4</span>
+            <span class="folder-arrow">▶</span>
+          </span>
+        </summary>
+        <div class="game-grid-3" id="troChoiList"></div>
+      </details>
+    </aside>
+
+    <!-- Cột bên phải: Banner & Thư viện học liệu số -->
+    <main class="main-content">
+      <section class="hero-banner">
+        <div class="hero-text">
+          <h1>Thư viện học liệu số tương tác</h1>
+          <p>Hỗ trợ thầy cô soạn bài luyện đọc, in phiếu tập viết chuẩn ô ly A4 và tổ chức trò chơi lớp học.</p>
+        </div>
+        <a href="engine/in-tai-lieu.html" class="btn-hero-action">🌸 Tạo phiếu luyện chữ →</a>
+      </section>
+
+      <!-- Thanh lọc khối lớp & Tìm kiếm học liệu -->
+      <div class="filter-bar">
+        <div class="grade-tabs" id="gradeTabs">
+          <button class="grade-btn active" onclick="chonKhoi('Tất cả', this)">Tất cả</button>
+          <button class="grade-btn" onclick="chonKhoi('MN', this)">Mầm non (MN)</button>
+          <button class="grade-btn" onclick="chonKhoi('Lớp 1', this)">Lớp 1</button>
+          <button class="grade-btn" onclick="chonKhoi('Lớp 2', this)">Lớp 2</button>
+          <button class="grade-btn" onclick="chonKhoi('Lớp 3', this)">Lớp 3</button>
+          <button class="grade-btn" onclick="chonKhoi('Lớp 4', this)">Lớp 4</button>
+          <button class="grade-btn" onclick="chonKhoi('Lớp 5', this)">Lớp 5</button>
+        </div>
+
+        <div class="search-box">
+          <input type="text" id="inpSearch" placeholder="🔍 Tìm bài học, tài liệu..." oninput="renderDanhSachHocLieu()">
+        </div>
+      </div>
+
+      <!-- Lưới hiển thị các thẻ học liệu -->
+      <div class="resource-grid" id="resourceGrid"></div>
+    </main>
+  </div>
+
+  <footer>
+    © 2026 VPEDU.IO.VN • Nền tảng Học liệu số & Công cụ dạy học tương tác cho Giáo viên Tiểu học
+  </footer>
+
+  <!-- Nạp các file cấu hình, tài khoản & dữ liệu -->
+  <script src="data/auth.js"></script>
+  <script src="data/config.js"></script>
+  <script src="data/catalog.js"></script>
+
+  <script>
+    let khoiDangChon = 'Tất cả';
+
+    // Kiểm tra người dùng hiện tại có được mở khóa VIP hay không
+    function coQuyenVip() {
+      if (typeof CHE_DO_MO_VIP_TOAN_BO !== 'undefined' && CHE_DO_MO_VIP_TOAN_BO === true) {
+        return true;
+      }
+      if (window.TAI_KHOAN_HIEN_TAI && window.TAI_KHOAN_HIEN_TAI.is_vip_active) {
+        return true;
+      }
+      try {
+        const cached = JSON.parse(localStorage.getItem('vpedu_user') || 'null');
+        if (cached && cached.is_vip_active) return true;
+      } catch (e) {}
+      return false;
+    }
+
+    // Xử lý khi giáo viên bấm vào một thẻ học liệu hoặc trò chơi
+    function kiemTraTruyCap(e, trangThai, link) {
+      if (trangThai === 'VIP' && !coQuyenVip()) {
+        e.preventDefault();
+        if (typeof moModalVIP === 'function') {
+          moModalVIP();
+        } else {
+          alert('Nội dung này dành cho tài khoản VIP (18.000đ/tháng). Vui lòng nâng cấp VIP để mở khóa!');
+        }
+        return;
+      }
+
+      if (link === '#') {
+        e.preventDefault();
+        alert('Trò chơi này đang được hoàn thiện kịch bản! Thầy/cô có thể trải nghiệm ngay "Trứng vàng", "Đường đua", "Câu cá" hoặc "UFO".');
+      }
+    }
+
+    // Tạo HTML từng ô game nhỏ (3 ô / 1 hàng) trong thư mục cột trái
+    function taoTheGameNho(item) {
+      const thumbContent = item.anhBia
+        ? `<img src="${item.anhBia}" alt="${item.tieuDe}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+           <span style="display:none;">${item.icon || '🎮'}</span>`
+        : `<span>${item.icon || '🎮'}</span>`;
+
+      return `
+        <a href="${item.link}" class="game-tile" title="${item.tieuDe} - ${item.moTa}" onclick="kiemTraTruyCap(event, '${item.trangThai}', '${item.link}')">
+          <div class="game-tile-thumb">
+            <span class="game-tile-badge ${item.trangThai === 'VIP' ? 'tag-vip' : 'tag-free'}">${item.trangThai}</span>
+            ${thumbContent}
+          </div>
+          <div class="game-tile-name">${item.tieuDe}</div>
+        </a>
+      `;
+    }
+
+    // Hiển thị các trò chơi trong thư mục cột trái
+    function renderCotTrai() {
+      if (typeof CONG_CU_LOP_HOC === 'undefined') return;
+
+      const goiTenEl = document.getElementById('goiTraBaiList');
+      const countGoiTen = document.getElementById('countGoiTraBai');
+      goiTenEl.innerHTML = CONG_CU_LOP_HOC.goiTraBai.map(taoTheGameNho).join('');
+      if (countGoiTen) countGoiTen.innerText = CONG_CU_LOP_HOC.goiTraBai.length;
+
+      const troChoiEl = document.getElementById('troChoiList');
+      const countTroChoi = document.getElementById('countTroChoi');
+      troChoiEl.innerHTML = CONG_CU_LOP_HOC.troChoi.map(taoTheGameNho).join('');
+      if (countTroChoi) countTroChoi.innerText = CONG_CU_LOP_HOC.troChoi.length;
+    }
+
+    function chonKhoi(khoi, btn) {
+      khoiDangChon = khoi;
+      document.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderDanhSachHocLieu();
+    }
+
+    // Hiển thị lưới thẻ học liệu bên phải
+    function renderDanhSachHocLieu() {
+      const grid = document.getElementById('resourceGrid');
+      if (typeof DANH_SACH_TAI_NGUYEN === 'undefined') {
+        grid.innerHTML = '<div class="empty-state">⚠️ Chưa nạp được dữ liệu từ data/catalog.js</div>';
+        return;
+      }
+
+      const keyword = document.getElementById('inpSearch').value.trim().toLowerCase();
+
+      const filtered = DANH_SACH_TAI_NGUYEN.filter(item => {
+        const matchKhoi = (khoiDangChon === 'Tất cả') || (item.khoi === khoiDangChon);
+        const matchKey = !keyword ||
+          item.tieuDe.toLowerCase().includes(keyword) ||
+          item.moTa.toLowerCase().includes(keyword) ||
+          item.nhom.toLowerCase().includes(keyword);
+        return matchKhoi && matchKey;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="empty-state">Không tìm thấy học liệu phù hợp với từ khóa của thầy/cô.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const coverHtml = item.anhBia
+          ? `<img src="${item.anhBia}" alt="${item.tieuDe}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+             <div class="res-icon" style="display:none;">${item.icon || '📘'}</div>`
+          : `<div class="res-icon">${item.icon || '📘'}</div>`;
+
+        return `
+          <a href="${item.link}" class="res-card" onclick="kiemTraTruyCap(event, '${item.trangThai}', '${item.link}')">
+            <div class="res-cover" style="background:${item.mauBia || '#e0f2fe'};">
+              <span class="res-grade-pill">${item.khoi}</span>
+              <span class="res-status-pill tag-status ${item.trangThai === 'VIP' ? 'tag-vip' : 'tag-free'}">${item.trangThai}</span>
+              ${coverHtml}
+            </div>
+            <div class="res-body">
+              <div class="res-group">${item.nhom}</div>
+              <div class="res-title">${item.tieuDe}</div>
+              <div class="res-desc">${item.moTa}</div>
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    // Khởi chạy trang chủ
+    renderCotTrai();
+    renderDanhSachHocLieu();
+  </script>
+</body>
+</html>
