@@ -102,11 +102,11 @@
       background: #fefce8;
       padding: 8px 16px;
       display: grid;
-      grid-template-columns: 1.35fr 1.1fr 1.2fr;
+      grid-template-columns: 1.3fr 1.05fr 1.35fr;
       gap: 12px;
       border-bottom: 2px solid #fde047;
     }
-    @media (max-width: 1050px) { .ribbon-bar { grid-template-columns: 1fr; overflow-y: auto; max-height: 170px; } }
+    @media (max-width: 1120px) { .ribbon-bar { grid-template-columns: 1fr; overflow-y: auto; max-height: 185px; } }
 
     .ribbon-group {
       background: #fffbeb;
@@ -339,7 +339,7 @@
 <body>
 
   <div class="top-notice">
-    <span>✨ Nét đứt 1 nét đơn sắc nét • Khổ giấy A4 chuẩn (210 × 297 mm) • Xuất trực tiếp 1 trang PDF có ô ly 4×4</span>
+    <span>✨ Chữ mẫu đầu dòng + Nét đứt tự lặp kín dòng A4 • Xuất trực tiếp 1 trang PDF có ô ly 4×4</span>
     <span id="vipNoticeText">Tài khoản Thường: Có watermark góc phải vpedu.io.vn</span>
   </div>
 
@@ -418,18 +418,21 @@
     <div class="ribbon-group">
       <div class="group-row">
         <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
-          <input type="checkbox" id="chkFirstSolid" checked onchange="renderPage()"> Chữ mẫu đầu dòng rõ nét
+          <input type="checkbox" id="chkFirstSolid" checked onchange="renderPage()"> Chữ mẫu rõ nét (1 lần)
+        </label>
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer; color:#0f766e;">
+          <input type="checkbox" id="chkSameLine" checked onchange="renderPage()"> Mẫu & nét đứt chung 1 dòng
         </label>
         <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
-          <input type="checkbox" id="chkRepeatFull" onchange="renderPage()"> Lặp lại cho đầy dòng
+          <input type="checkbox" id="chkRepeatFull" checked onchange="renderPage()"> Lặp nét đứt kín dòng
         </label>
       </div>
       <div class="group-row">
         <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
-          <input type="checkbox" id="chkRepeatBlock" checked onchange="renderPage()"> Chữ mờ hiện sau cả bài
+          <input type="checkbox" id="chkRepeatBlock" onchange="renderPage()"> Chữ mờ hiện sau cả bài
         </label>
         <span>Dòng mỗi mẫu:</span>
-        <input type="number" id="numRowsPerSample" value="2" min="1" max="5" style="width:46px;" onchange="renderPage()">
+        <input type="number" id="numRowsPerSample" value="2" min="1" max="6" style="width:46px;" onchange="renderPage()">
       </div>
       <div class="group-label">Bài tập</div>
     </div>
@@ -508,10 +511,10 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
 
   <footer class="status-footer">
     <span>📄 Trang 1 / 1 • Khổ giấy A4 chuẩn (210 × 297 mm) • Ô ly 4×4 tiểu học</span>
-    <span>Đã cập nhật • Nét đứt 1 nét đơn</span>
+    <span>Đã cập nhật • Mẫu 1 lần + Nét đứt kín dòng</span>
   </footer>
 
-  <!-- SVG ẩn định nghĩa mặt nạ 1 NÉT ĐỨT ĐƠN (cắt ruột chữ thành 1 hàng chấm duy nhất, không tạo 2 viền song song) -->
+  <!-- SVG ẩn định nghĩa mặt nạ 1 NÉT ĐỨT ĐƠN -->
   <svg width="0" height="0" style="position:absolute;">
     <defs>
       <pattern id="singleLineDashPattern" width="3.6" height="3.6" patternUnits="userSpaceOnUse">
@@ -548,7 +551,6 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
       return lines;
     })();
 
-    // Tạo pattern cắt nét đứt 1 nét đơn cho Canvas 2D khi xuất file PDF
     function taoPatternCatNetDut(scale) {
       const pCanvas = document.createElement('canvas');
       const size = 4 * scale;
@@ -648,7 +650,109 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
       setTimeout(() => thucHienXuat(pendingAction), 200);
     }
 
-    // Xuất file PDF chuẩn A4 với NÉT ĐỨT 1 NÉT ĐƠN (không bị 2 nét viền song song)
+    // =========================================================================
+    // HÀM TÍNH DANH SÁCH CÁC DÒNG TRÊN TRANG A4 (MẪU 1 LẦN + NÉT ĐỨT LẶP KÍN DÒNG)
+    // =========================================================================
+    function buildDisplayRows(wrappedLines, fontSize, spacing, isLarge, options) {
+      const { firstSolid, sameLine, repeatFull, repeatBlock, rowsPerSample } = options;
+      const maxPaperX = 710; // Chừa lề phải 10px trên tổng chiều rộng 720px
+      const gapPx = isLarge ? 20 : 12; // Khoảng cách giữa các lần lặp chữ nét đứt
+
+      // Tạo danh sách các phần tử trên 1 dòng: [{ text, isTrace, x }]
+      function taoPhanTuTrenDong(baseText, coChuMauDauDong, choPhepLapNetDut) {
+        if (!baseText || baseText.trim() === '') return [];
+        const items = [];
+        let cursorX = 0;
+
+        // 1. Nếu dòng này có chữ mẫu rõ nét -> chỉ đặt ĐÚNG 1 LẦN ở đầu dòng
+        if (coChuMauDauDong) {
+          const sampleW = getTextPixelWidth(baseText, fontSize, spacing, true);
+          items.push({ text: baseText, isTrace: false, x: cursorX });
+          cursorX += sampleW + gapPx;
+
+          // Nếu không bật "Mẫu & nét đứt chung 1 dòng" thì dừng sau 1 chữ mẫu duy nhất
+          if (!choPhepLapNetDut) return items;
+        }
+
+        // 2. Phần chữ nét đứt phía sau
+        const traceW = Math.max(8, getTextPixelWidth(baseText, fontSize, spacing, false));
+        if (!repeatFull) {
+          // Chỉ hiện 1 chữ nét đứt nếu còn đủ chỗ trên dòng
+          if (cursorX + traceW <= maxPaperX) {
+            items.push({ text: baseText, isTrace: true, x: cursorX });
+          }
+        } else {
+          // Tự động lặp liên tiếp chữ nét đứt cho đến khi kín sát lề phải trang giấy
+          while (cursorX + traceW <= maxPaperX) {
+            items.push({ text: baseText, isTrace: true, x: cursorX });
+            cursorX += traceW + gapPx;
+          }
+        }
+        return items;
+      }
+
+      let rawDisplayList = [];
+
+      if (repeatBlock) {
+        // Kiểu 1: Hiện toàn bộ chữ mẫu ở phần trên, phần chữ mờ nét đứt lặp kín dòng ở nửa dưới
+        if (firstSolid) {
+          wrappedLines.forEach(txt => {
+            rawDisplayList.push({
+              rawText: txt,
+              segments: taoPhanTuTrenDong(txt, true, sameLine)
+            });
+          });
+        }
+        const traceRowCount = firstSolid ? Math.max(1, rowsPerSample - 1) : rowsPerSample;
+        for (let r = 0; r < traceRowCount; r++) {
+          wrappedLines.forEach(txt => {
+            rawDisplayList.push({
+              rawText: txt,
+              segments: taoPhanTuTrenDong(txt, false, true)
+            });
+          });
+        }
+      } else {
+        // Kiểu 2 (Mặc định): Xử lý từng chữ mẫu một
+        wrappedLines.forEach(txt => {
+          if (txt.trim() === '') {
+            rawDisplayList.push({ rawText: '', segments: [] });
+            return;
+          }
+          for (let r = 0; r < rowsPerSample; r++) {
+            const isFirstRow = (r === 0);
+            const hasSolidSample = firstSolid && isFirstRow;
+            const allowTraceOnThisRow = !hasSolidSample || sameLine;
+
+            rawDisplayList.push({
+              rawText: txt,
+              segments: taoPhanTuTrenDong(txt, hasSolidSample, allowTraceOnThisRow)
+            });
+          }
+        });
+      }
+
+      // Chèn dòng trống cách dòng nếu chọn cỡ chữ lớn 1 ô ly (2 ô nhỏ)
+      let finalDisplayList = [];
+      if (isLarge) {
+        finalDisplayList.push({ rawText: '', segments: [] });
+        rawDisplayList.forEach(item => {
+          finalDisplayList.push(item);
+          if (item.rawText !== '') {
+            finalDisplayList.push({ rawText: '', segments: [] });
+          }
+        });
+      } else {
+        finalDisplayList = rawDisplayList;
+      }
+
+      while (finalDisplayList.length < 24) {
+        finalDisplayList.push({ rawText: '', segments: [] });
+      }
+      return finalDisplayList.slice(0, 24);
+    }
+
+    // Xuất file PDF chuẩn A4
     async function thucHienXuat(actionType) {
       selectedLineIndex = -1;
       renderPage();
@@ -675,7 +779,6 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
         const ctx = canvas.getContext('2d');
         ctx.scale(scale, scale);
 
-        // Lớp phụ để xử lý chữ nét đứt 1 nét đơn (fillText + destination-in)
         const traceCanvas = document.createElement('canvas');
         traceCanvas.width = pageW * scale;
         traceCanvas.height = pageH * scale;
@@ -727,46 +830,23 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
         const traceStyle = document.getElementById('selTraceStyle').value;
         const traceOpacity = (parseInt(document.getElementById('rngOpacity').value) || 70) / 100;
         const showDot = document.getElementById('chkDot').checked;
-        const firstSolid = document.getElementById('chkFirstSolid').checked;
-        const repeatFull = document.getElementById('chkRepeatFull').checked;
-        const repeatBlock = document.getElementById('chkRepeatBlock').checked;
-        const rowsPerSample = parseInt(document.getElementById('numRowsPerSample').value) || 1;
+
+        const rowOptions = {
+          firstSolid: document.getElementById('chkFirstSolid').checked,
+          sameLine: document.getElementById('chkSameLine').checked,
+          repeatFull: document.getElementById('chkRepeatFull').checked,
+          repeatBlock: document.getElementById('chkRepeatBlock').checked,
+          rowsPerSample: parseInt(document.getElementById('numRowsPerSample').value) || 1
+        };
 
         const isLarge = (heightOly === '1');
         const fontSize = isLarge ? 48 : 24;
         const unitPx = isLarge ? 20 : 10;
         const wrappedLines = wrapTextToPaperWidth(rawLines, fontSize, spacing);
-
-        let rawDisplayList = [];
-        if (repeatBlock) {
-          if (firstSolid) wrappedLines.forEach(txt => rawDisplayList.push({ text: txt, isTrace: false }));
-          const repeatCount = firstSolid ? Math.max(1, rowsPerSample - 1) : rowsPerSample;
-          for (let r = 0; r < repeatCount; r++) {
-            wrappedLines.forEach(txt => rawDisplayList.push({ text: txt, isTrace: true }));
-          }
-        } else {
-          wrappedLines.forEach(txt => {
-            for (let r = 0; r < rowsPerSample; r++) {
-              rawDisplayList.push({ text: txt, isTrace: firstSolid ? (r > 0) : true });
-            }
-          });
-        }
-
-        let finalDisplayList = [];
-        if (isLarge) {
-          finalDisplayList.push({ text: '', isTrace: false });
-          rawDisplayList.forEach(item => {
-            finalDisplayList.push(item);
-            if (item.text !== '') finalDisplayList.push({ text: '', isTrace: false });
-          });
-        } else {
-          finalDisplayList = rawDisplayList;
-        }
-        while (finalDisplayList.length < 24) finalDisplayList.push({ text: '', isTrace: false });
-        finalDisplayList = finalDisplayList.slice(0, 24);
+        const finalDisplayList = buildDisplayRows(wrappedLines, fontSize, spacing, isLarge, rowOptions);
 
         // 4. Vẽ 24 dòng ô ly 4x4 & chữ
-        finalDisplayList.forEach((item, idx) => {
+        finalDisplayList.forEach((rowObj, idx) => {
           const rowTop = currentY + idx * 40;
 
           // Vẽ lưới dọc
@@ -795,59 +875,54 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
           ctx.lineTo(startX + 720, rowTop + 39.2);
           ctx.stroke();
 
-          let displayText = item.text;
-          if (displayText) {
-            if (repeatFull) {
-              let repeated = displayText;
-              while (getTextPixelWidth(repeated + '    ' + displayText, fontSize, spacing) <= 690) {
-                repeated += '    ' + displayText;
-              }
-              displayText = repeated;
-            }
-
-            const leftOffset = lineOffsets[idx] || 4;
+          if (rowObj.segments && rowObj.segments.length > 0) {
+            const baseLeft = lineOffsets[idx] || 4;
             const baselineY = rowTop + 39;
 
-            if (item.isTrace) {
-              // Vẽ chữ tô lên lớp traceCanvas (dùng fillText để giữ lõi 1 nét đơn)
-              tCtx.save();
-              tCtx.font = `${fontSize}px "TieuHocChuan", "HP001", cursive`;
-              if ('letterSpacing' in tCtx) tCtx.letterSpacing = `${spacing}px`;
+            rowObj.segments.forEach(seg => {
+              const drawX = startX + baseLeft + seg.x;
+              if (drawX > startX + 712) return;
 
-              if (styleType === 'italic') {
-                tCtx.translate(startX + leftOffset, baselineY);
-                tCtx.transform(1, 0, -0.17, 1, 0, 0);
-                tCtx.translate(-(startX + leftOffset), -baselineY);
+              if (seg.isTrace) {
+                tCtx.save();
+                tCtx.font = `${fontSize}px "TieuHocChuan", "HP001", cursive`;
+                if ('letterSpacing' in tCtx) tCtx.letterSpacing = `${spacing}px`;
+
+                if (styleType === 'italic') {
+                  tCtx.translate(drawX, baselineY);
+                  tCtx.transform(1, 0, -0.17, 1, 0, 0);
+                  tCtx.translate(-drawX, -baselineY);
+                }
+
+                tCtx.globalAlpha = traceStyle === 'dashed' ? traceOpacity : traceOpacity * 0.65;
+                tCtx.fillStyle = textColor;
+                tCtx.fillText(seg.text, drawX, baselineY);
+                tCtx.restore();
+              } else {
+                ctx.save();
+                const fontFamily = (styleType === 'calligraphy')
+                  ? '"TieuHocDam", "TieuHocChuan", "HP001", cursive'
+                  : '"TieuHocChuan", "HP001", cursive';
+                ctx.font = `${fontSize}px ${fontFamily}`;
+                if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
+
+                if (styleType === 'italic') {
+                  ctx.translate(drawX, baselineY);
+                  ctx.transform(1, 0, -0.17, 1, 0, 0);
+                  ctx.translate(-drawX, -baselineY);
+                }
+
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = textColor;
+                ctx.fillText(seg.text, drawX, baselineY);
+                ctx.restore();
               }
+            });
 
-              tCtx.globalAlpha = traceStyle === 'dashed' ? traceOpacity : traceOpacity * 0.65;
-              tCtx.fillStyle = textColor;
-              tCtx.fillText(displayText, startX + leftOffset, baselineY);
-              tCtx.restore();
-            } else {
-              // Vẽ chữ mẫu rõ nét trực tiếp lên Canvas chính
-              ctx.save();
-              const fontFamily = (styleType === 'calligraphy')
-                ? '"TieuHocDam", "TieuHocChuan", "HP001", cursive'
-                : '"TieuHocChuan", "HP001", cursive';
-              ctx.font = `${fontSize}px ${fontFamily}`;
-              if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
-
-              if (styleType === 'italic') {
-                ctx.translate(startX + leftOffset, baselineY);
-                ctx.transform(1, 0, -0.17, 1, 0, 0);
-                ctx.translate(-(startX + leftOffset), -baselineY);
-              }
-
-              ctx.globalAlpha = 1;
-              ctx.fillStyle = textColor;
-              ctx.fillText(displayText, startX + leftOffset, baselineY);
-              ctx.restore();
-            }
-
-            // Chấm đỏ chỉ chỗ đặt bút
+            // Chấm đỏ chỉ chỗ đặt bút ở chữ đầu dòng
             if (showDot) {
-              const dotPos = tinhToaDoDatBut(displayText.trim()[0], startX + leftOffset, baselineY, unitPx);
+              const firstSeg = rowObj.segments[0];
+              const dotPos = tinhToaDoDatBut(firstSeg.text.trim()[0], startX + baseLeft + firstSeg.x, baselineY, unitPx);
               ctx.fillStyle = '#ef4444';
               ctx.beginPath();
               ctx.arc(dotPos.x, dotPos.y, isLarge ? 2.2 : 1.7, 0, Math.PI * 2);
@@ -897,9 +972,9 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
 
     function setSample(type) {
       const box = document.getElementById('txtContent');
-      if (type === 'abc') box.value = "a   ă   â   b   c   d   đ\ne   ê   g   h   i   k   l";
-      if (type === 'ABC') box.value = "A   Ă   Â   B   C   D   Đ\nE   Ê   G   H   I   K   L";
-      if (type === '0-9') box.value = "0   1   2   3   4   5   6   7   8   9";
+      if (type === 'abc') box.value = "a\nb\nc\nd\nđ\ne\nê";
+      if (type === 'ABC') box.value = "A\nĂ\nÂ\nB\nC\nD\nĐ";
+      if (type === '0-9') box.value = "0\n1\n2\n3\n4\n5\n6\n7\n8\n9";
       if (type === 'cau') box.value = "Chậu cúc\nSáng nay, bé Linh thấy chậu cúc đã nở.";
       lineOffsets = {};
       renderPage();
@@ -917,12 +992,17 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
       renderPage();
     }
 
-    function getTextPixelWidth(text, fontSize, spacing) {
+    function getTextPixelWidth(text, fontSize, spacing, isBold = false) {
       const canvas = document.getElementById('measureCanvas');
       const ctx = canvas.getContext('2d');
-      ctx.font = `${fontSize}px "TieuHocChuan", "HP001", cursive`;
+      const styleType = document.getElementById('selStyle') ? document.getElementById('selStyle').value : 'calligraphy';
+      const fontFamily = (isBold && styleType === 'calligraphy')
+        ? '"TieuHocDam", "TieuHocChuan", "HP001", cursive'
+        : '"TieuHocChuan", "HP001", cursive';
+      ctx.font = `${fontSize}px ${fontFamily}`;
       const baseWidth = ctx.measureText(text).width;
-      return baseWidth + (text.length * spacing);
+      const charCount = Array.from(text).length;
+      return Math.max(0, baseWidth + Math.max(0, charCount - 1) * spacing);
     }
 
     function wrapTextToPaperWidth(rawLines, fontSize, spacing) {
@@ -939,7 +1019,7 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
 
         words.forEach(w => {
           const candidate = (current + ' ' + w).trim();
-          if (getTextPixelWidth(candidate, fontSize, spacing) <= maxWidthPx) {
+          if (getTextPixelWidth(candidate, fontSize, spacing, true) <= maxWidthPx) {
             current = candidate;
           } else {
             if (current) result.push(current);
@@ -984,10 +1064,14 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
       const traceStyle = document.getElementById('selTraceStyle').value;
       const traceOpacity = (parseInt(document.getElementById('rngOpacity').value) || 70) / 100;
       const showDot = document.getElementById('chkDot').checked;
-      const firstSolid = document.getElementById('chkFirstSolid').checked;
-      const repeatFull = document.getElementById('chkRepeatFull').checked;
-      const repeatBlock = document.getElementById('chkRepeatBlock').checked;
-      const rowsPerSample = parseInt(document.getElementById('numRowsPerSample').value) || 1;
+
+      const rowOptions = {
+        firstSolid: document.getElementById('chkFirstSolid').checked,
+        sameLine: document.getElementById('chkSameLine').checked,
+        repeatFull: document.getElementById('chkRepeatFull').checked,
+        repeatBlock: document.getElementById('chkRepeatBlock').checked,
+        rowsPerSample: parseInt(document.getElementById('numRowsPerSample').value) || 1
+      };
 
       const isLarge = (heightOly === '1');
       const fontSize = isLarge ? 48 : 24;
@@ -995,61 +1079,17 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
       const baselineY = 59;
 
       const wrappedLines = wrapTextToPaperWidth(rawLines, fontSize, spacing);
+      const finalDisplayList = buildDisplayRows(wrappedLines, fontSize, spacing, isLarge, rowOptions);
+
       const container = document.getElementById('linesContainer');
       container.innerHTML = '';
 
-      let rawDisplayList = [];
-
-      if (repeatBlock) {
-        if (firstSolid) {
-          wrappedLines.forEach(txt => rawDisplayList.push({ text: txt, isTrace: false }));
-        }
-        const repeatCount = firstSolid ? Math.max(1, rowsPerSample - 1) : rowsPerSample;
-        for (let r = 0; r < repeatCount; r++) {
-          wrappedLines.forEach(txt => rawDisplayList.push({ text: txt, isTrace: true }));
-        }
-      } else {
-        wrappedLines.forEach(txt => {
-          for (let r = 0; r < rowsPerSample; r++) {
-            const isTrace = firstSolid ? (r > 0) : true;
-            rawDisplayList.push({ text: txt, isTrace });
-          }
-        });
-      }
-
-      let finalDisplayList = [];
-      if (isLarge) {
-        finalDisplayList.push({ text: '', isTrace: false });
-        rawDisplayList.forEach(item => {
-          finalDisplayList.push(item);
-          if (item.text !== '') {
-            finalDisplayList.push({ text: '', isTrace: false });
-          }
-        });
-      } else {
-        finalDisplayList = rawDisplayList;
-      }
-
-      while (finalDisplayList.length < 24) {
-        finalDisplayList.push({ text: '', isTrace: false });
-      }
-      finalDisplayList = finalDisplayList.slice(0, 24);
-
-      finalDisplayList.forEach((item, idx) => {
+      finalDisplayList.forEach((rowObj, idx) => {
         const rowDiv = document.createElement('div');
         rowDiv.className = 'oly-line-wrapper' + (idx === selectedLineIndex ? ' selected-line' : '');
         rowDiv.tabIndex = 0;
 
-        let displayText = item.text;
-        if (displayText && repeatFull) {
-          let repeated = displayText;
-          while (getTextPixelWidth(repeated + '    ' + displayText, fontSize, spacing) <= 690) {
-            repeated += '    ' + displayText;
-          }
-          displayText = repeated;
-        }
-
-        const leftOffset = lineOffsets[idx] || 4;
+        const baseLeft = lineOffsets[idx] || 4;
         
         let svgContent = `
           <svg class="oly-grid-svg" viewBox="0 0 720 40">
@@ -1057,41 +1097,46 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
           </svg>
         `;
 
-        if (displayText) {
-          const isTrace = item.isTrace;
-          let fontClass = '';
-          if (!isTrace) {
-            fontClass = styleType === 'calligraphy' ? 'font-bold-style' : (styleType === 'italic' ? 'font-italic-style' : '');
-          } else if (styleType === 'italic') {
-            fontClass = 'font-italic-style';
-          }
-          
-          // Dùng fill + mặt nạ singleLineDashMask để tạo 1 NÉT ĐỨT ĐƠN (không bị 2 nét viền song song)
-          let maskAttr = '';
-          let opacityAttr = '1';
-
-          if (isTrace) {
-            if (traceStyle === 'dashed') {
-              maskAttr = 'mask="url(#singleLineDashMask)"';
-              opacityAttr = traceOpacity;
-            } else {
-              opacityAttr = traceOpacity * 0.65;
+        if (rowObj.segments && rowObj.segments.length > 0) {
+          const textsHtml = rowObj.segments.map(seg => {
+            const isTrace = seg.isTrace;
+            let fontClass = '';
+            if (!isTrace) {
+              fontClass = styleType === 'calligraphy' ? 'font-bold-style' : (styleType === 'italic' ? 'font-italic-style' : '');
+            } else if (styleType === 'italic') {
+              fontClass = 'font-italic-style';
             }
-          }
 
-          const dotPos = tinhToaDoDatBut(displayText.trim()[0], leftOffset, baselineY, unitPx);
+            let maskAttr = '';
+            let opacityAttr = '1';
+            if (isTrace) {
+              if (traceStyle === 'dashed') {
+                maskAttr = 'mask="url(#singleLineDashMask)"';
+                opacityAttr = traceOpacity;
+              } else {
+                opacityAttr = traceOpacity * 0.65;
+              }
+            }
+
+            const posX = baseLeft + seg.x;
+            return `<text x="${posX}" y="${baselineY}"
+                          data-rel-x="${seg.x}"
+                          class="${fontClass}"
+                          font-size="${fontSize}"
+                          letter-spacing="${spacing}"
+                          fill="${textColor}"
+                          ${maskAttr}
+                          opacity="${opacityAttr}">${seg.text}</text>`;
+          }).join('');
+
+          const firstSeg = rowObj.segments[0];
+          const dotPos = tinhToaDoDatBut(firstSeg.text.trim()[0], baseLeft + firstSeg.x, baselineY, unitPx);
           const dotRadius = isLarge ? 2.2 : 1.7;
           const dotSvg = showDot ? `<circle cx="${dotPos.x}" cy="${dotPos.y}" r="${dotRadius}" fill="#ef4444" />` : '';
 
           svgContent += `
             <svg class="oly-svg" viewBox="0 0 720 80">
-              <text x="${leftOffset}" y="${baselineY}"
-                    class="${fontClass}"
-                    font-size="${fontSize}"
-                    letter-spacing="${spacing}"
-                    fill="${textColor}"
-                    ${maskAttr}
-                    opacity="${opacityAttr}">${displayText}</text>
+              ${textsHtml}
               ${dotSvg}
             </svg>
           `;
@@ -1123,7 +1168,7 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
         });
 
         const svgEl = rowDiv.querySelector('.oly-svg');
-        if (svgEl) {
+        if (svgEl && rowObj.segments && rowObj.segments.length > 0) {
           let dragging = false, startX = 0, origLeft = 0;
           svgEl.addEventListener('mousedown', (e) => {
             dragging = true;
@@ -1136,11 +1181,14 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
             const dx = e.clientX - startX;
             const snappedLeft = Math.max(0, Math.min(600, Math.round((origLeft + dx) / 10) * 10));
             lineOffsets[idx] = snappedLeft;
-            const textNode = svgEl.querySelector('text');
+            svgEl.querySelectorAll('text').forEach(tNode => {
+              const relX = parseFloat(tNode.getAttribute('data-rel-x')) || 0;
+              tNode.setAttribute('x', snappedLeft + relX);
+            });
             const dotNode = svgEl.querySelector('circle');
-            if (textNode) textNode.setAttribute('x', snappedLeft);
             if (dotNode) {
-              const newDot = tinhToaDoDatBut(displayText.trim()[0], snappedLeft, baselineY, unitPx);
+              const firstSeg = rowObj.segments[0];
+              const newDot = tinhToaDoDatBut(firstSeg.text.trim()[0], snappedLeft + firstSeg.x, baselineY, unitPx);
               dotNode.setAttribute('cx', newDot.x);
             }
           });
@@ -1153,6 +1201,9 @@ Sáng nay, bé Linh thấy chậu cúc đã nở.</textarea>
       });
     }
 
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => renderPage());
+    }
     renderPage();
   </script>
 </body>
